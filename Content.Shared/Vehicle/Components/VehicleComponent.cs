@@ -115,6 +115,9 @@ public sealed partial class VehicleComponent : Component
 
     [DataField]
     public List<EntProtoId> BreakOnCollideWith = new();
+
+    [DataField, AutoNetworkedField]
+    public bool RotateInCombatMode;
     // DS14-end
 }
 

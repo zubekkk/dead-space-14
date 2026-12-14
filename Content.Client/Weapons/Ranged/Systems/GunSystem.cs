@@ -592,6 +592,8 @@ public sealed partial class GunSystem : SharedGunSystem
                 case HitscanAmmoComponent:
                     _adjustableAudio.Mark(Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, user)); // DS14
                     Recoil(user, direction, gun.Comp.CameraRecoilScalarModified);
+                    if (ent is { } hitscan && IsClientSide(hitscan)) //DS14
+                        Del(hitscan); //DS14
                     break;
             }
         }

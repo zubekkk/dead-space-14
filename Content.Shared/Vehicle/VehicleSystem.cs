@@ -33,6 +33,8 @@ using Robust.Shared.Containers;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Content.Shared.Popups;
+using Content.Shared.CombatMode; //DS14
+using Content.Shared.MouseRotator; //DS14
 
 namespace Content.Shared.Vehicle;
 
@@ -95,13 +97,14 @@ public sealed partial class VehicleSystem : EntitySystem
         // DS14-start - Current engine uses explicit event subscriptions.
         SubscribeLocalEvent<VehicleOperatorComponent, CanAttackFromContainerEvent>(OnOperatorCanAttackFromContainer);
         SubscribeLocalEvent<VehicleOperatorComponent, AttackAttemptEvent>(OnOperatorAttackAttempt);
-        // DS14-end
-        // DS14-start
         SubscribeLocalEvent<VehicleOperatorComponent, MobStateChangedEvent>(OnOperatorMobStateChanged);
         SubscribeLocalEvent<VehicleOperatorComponent, UpdateCanMoveEvent>(OnOperatorUpdateCanMove);
+        SubscribeLocalEvent<VehicleOperatorComponent, CombatModeChangedEvent>(OnCombatModeChanged);
         SubscribeLocalEvent<VehicleComponent, VehicleOperatorSetEvent>(OnVehicleOperatorSet);
         SubscribeLocalEvent<VehicleComponent, AttackedEvent>(OnVehicleAttacked);
         SubscribeLocalEvent<VehicleComponent, StartCollideEvent>(OnStartCollide);
+
+        SubscribeAllEvent<RequestMouseRotatorRotationEvent>(OnRequestRotation);
         // DS14-end
     }
 
@@ -671,6 +674,8 @@ public sealed partial class VehicleSystem : EntitySystem
     {
         ent.Comp.MovementSoundLastPosition = null;
         ent.Comp.MovementSoundAccumulatedDistance = 0f;
+
+        UpdateVehicleRotationMode(ent);
     }
 
     private void OnVehicleAttacked(Entity<VehicleComponent> ent, ref AttackedEvent args)
@@ -722,6 +727,63 @@ public sealed partial class VehicleSystem : EntitySystem
 
         if (!CanVehicleRun((vehicleUid, vehicle)))
             args.Cancel();
+    }
+    private void OnCombatModeChanged(Entity<VehicleOperatorComponent> ent, ref CombatModeChangedEvent args)
+    {
+        if (ent.Comp.Vehicle is not { } vehicleUid ||
+            !TryComp<VehicleComponent>(vehicleUid, out var vehicle))
+            return;
+
+        UpdateVehicleRotationMode((vehicleUid, vehicle));
+    }
+
+    private void UpdateVehicleRotationMode(Entity<VehicleComponent> ent)
+    {
+        if (!ent.Comp.RotateInCombatMode ||
+            ent.Comp.Operator is not { } operatorUid ||
+            !TryComp<CombatModeComponent>(operatorUid, out var combatMode))
+        {
+            RemComp<NoRotateOnMoveComponent>(ent);
+            return;
+        }
+
+        if (combatMode.IsInCombatMode)
+        {
+            EnsureComp<MouseRotatorComponent>(ent);
+            EnsureComp<NoRotateOnMoveComponent>(ent);
+        }
+        else
+        {
+            RemComp<MouseRotatorComponent>(ent);
+            RemComp<NoRotateOnMoveComponent>(ent);
+        }
+    }
+
+    private void OnRequestRotation(RequestMouseRotatorRotationEvent msg, EntitySessionEventArgs args)
+    {
+        if (args.SenderSession.AttachedEntity != GetEntity(msg.User))
+            return;
+
+        if (args.SenderSession.AttachedEntity is not { } operatorUid)
+            return;
+
+        if (!_operatorQuery.TryComp(operatorUid, out var operatorComp) ||
+            operatorComp.Vehicle is not { } vehicleUid)
+            return;
+
+        if (!_vehicleQuery.TryComp(vehicleUid, out var vehicle))
+            return;
+
+        if (!vehicle.RotateInCombatMode ||
+            !TryComp<CombatModeComponent>(operatorUid, out var combatMode) ||
+            !combatMode.IsInCombatMode)
+            return;
+
+        if (!TryComp<MouseRotatorComponent>(vehicleUid, out var rotator))
+            return;
+
+        rotator.GoalRotation = msg.Rotation;
+        Dirty(vehicleUid, rotator);
     }
 
     private void OnOperatorMobStateChanged(Entity<VehicleOperatorComponent> ent, ref MobStateChangedEvent args)

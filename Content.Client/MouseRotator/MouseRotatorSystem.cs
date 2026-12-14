@@ -4,6 +4,8 @@ using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
+using Content.Shared.CombatMode; //DS14
+using Content.Shared.Vehicle.Components; //DS14
 
 namespace Content.Client.MouseRotator;
 
@@ -25,19 +27,39 @@ public sealed partial class MouseRotatorSystem : SharedMouseRotatorSystem
 
         var player = _player.LocalEntity;
 
-        if (player == null || !TryComp<MouseRotatorComponent>(player, out var rotator))
+        //DS14-start
+        if (player == null)
             return;
 
-        var xform = Transform(player.Value);
+        var target = player.Value;
+        MouseRotatorComponent rotator;
 
-        // Get mouse loc and convert to angle based on player location
+        if (TryComp<VehicleOperatorComponent>(player.Value, out var operatorComp) &&
+            operatorComp.Vehicle is { } vehicleUid &&
+            TryComp<VehicleComponent>(vehicleUid, out var vehicle) &&
+            vehicle.RotateInCombatMode &&
+            TryComp<CombatModeComponent>(player.Value, out var combatMode) &&
+            combatMode.IsInCombatMode &&
+            TryComp<MouseRotatorComponent>(vehicleUid, out var vehicleRotator))
+        {
+            target = vehicleUid;
+            rotator = vehicleRotator;
+        }
+        else if (!TryComp<MouseRotatorComponent>(player.Value, out rotator!))
+        {
+            return;
+        }
+
+        var xform = Transform(target);
+        //DS14-end
+
         var coords = _input.MouseScreenPosition;
         var mapPos = _eye.PixelToMap(coords);
 
         if (mapPos.MapId == MapId.Nullspace)
             return;
 
-        var angle = (mapPos.Position - _transform.GetMapCoordinates(player.Value, xform: xform).Position).ToWorldAngle();
+        var angle = (mapPos.Position - _transform.GetMapCoordinates(target, xform: xform).Position).ToWorldAngle(); //DS14
 
         var curRot = _transform.GetWorldRotation(xform);
 
@@ -58,7 +80,7 @@ public sealed partial class MouseRotatorSystem : SharedMouseRotatorSystem
             RaisePredictiveEvent(new RequestMouseRotatorRotationEvent
             {
                 Rotation = rotation,
-                User = GetNetEntity(player)
+                User = GetNetEntity(player.Value) //DS14
             });
 
             return;
@@ -79,7 +101,7 @@ public sealed partial class MouseRotatorSystem : SharedMouseRotatorSystem
         RaisePredictiveEvent(new RequestMouseRotatorRotationEvent
         {
             Rotation = angle,
-            User = GetNetEntity(player)
+            User = GetNetEntity(player.Value) //DS14
         });
     }
 }
