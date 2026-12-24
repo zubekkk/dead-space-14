@@ -91,6 +91,16 @@
     state: box_0
   - type: RBMKCell
     type: ControlRodChannel
+  - type: ContainerContainer
+    containers:
+      control_rod: !type:ContainerSlot {}
+  - type: ItemSlots
+    slots:
+      control_rod:
+        name: rbmk-control-rod-channel-slot-name
+        whitelist:
+          components:
+          - RBMKControlRod
 
 - type: entity
   id: RBMKSteamChannel
@@ -118,3 +128,17 @@
   - type: Item
     size: Large
   - type: RBMKFuelRod
+
+- type: entity
+  id: RBMKControlRod
+  parent: BaseItem
+  name: RBMK control rod
+  description: A movable neutron-absorbing control rod.
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_1
+  - type: Item
+    size: Large
+  - type: RBMKControlRod
+    movementSpeed: 10
