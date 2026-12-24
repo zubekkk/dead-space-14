@@ -68,7 +68,7 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
     {
         var container = new BoxContainer
         {
-            Orientation = LayoutOrientation.Horizontal,
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
             HorizontalExpand = true,
             SeparationOverride = 10
         };
