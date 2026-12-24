@@ -146,8 +146,8 @@
 - type: entity
   id: RBMKControlPanel
   parent: BaseMachine
-  name: rbmk-control-panel-name
-  description: rbmk-control-panel-desc
+  name: RBMK control panel
+  description: A panel for remotely controlling reactor control rods.
   placement:
     mode: SnapgridCenter
   components:
@@ -155,3 +155,9 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKControlPanel
+  - type: ActivatableUI
+    key: enum.RBMKControlPanelUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.RBMKControlPanelUiKey.Key:
+        type: RBMKControlPanelBoundUserInterface

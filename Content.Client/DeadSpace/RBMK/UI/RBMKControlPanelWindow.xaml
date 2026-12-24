@@ -1,0 +1,16 @@
+<DefaultWindow xmlns="https://spacestation14.io"
+               Title="{Loc 'rbmk-control-panel-window-title'}"
+               MinSize="420 200">
+    <BoxContainer Orientation="Vertical"
+                  Margin="5 5 5 5"
+                  SeparationOverride="8">
+        <Label Text="{Loc 'rbmk-control-panel-window-description'}" />
+        <Label Name="NoRodsLabel"
+               Text="{Loc 'rbmk-control-panel-no-rods'}" />
+        <ScrollContainer VerticalExpand="True">
+            <BoxContainer Name="RodsContainer"
+                          Orientation="Vertical"
+                          SeparationOverride="5" />
+        </ScrollContainer>
+    </BoxContainer>
+</DefaultWindow>
