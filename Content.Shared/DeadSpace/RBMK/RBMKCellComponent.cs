@@ -1,7 +1,7 @@
 
 namespace Content.Shared.DeadSpace.RBMK;
 
-public enum RBMKCellMaterial : byte
+public enum RBMKCellType : byte
 {
     Structure,
     FuelChannel,
@@ -16,5 +16,5 @@ public enum RBMKCellMaterial : byte
 public sealed partial class RBMKCellComponent : Component
 {
     [DataField]
-    public RBMKCellMaterial Type = RBMKCellMaterial.Structure;
+    public RBMKCellType Type = RBMKCellType.Structure;
 }
