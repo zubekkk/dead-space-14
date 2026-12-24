@@ -28,12 +28,12 @@ public sealed class RBMKControlPanelBoundUserInterfaceState : BoundUserInterface
 [Serializable, NetSerializable]
 public sealed class RBMKControlRodUiEntry
 {
-    public readonly EntityUid Rod;
+    public readonly NetEntity Rod;
     public readonly float Insertion;
     public readonly float TargetInsertion;
 
     public RBMKControlRodUiEntry(
-        EntityUid rod,
+        NetEntity rod,
         float insertion,
         float targetInsertion)
     {
@@ -46,10 +46,10 @@ public sealed class RBMKControlRodUiEntry
 [Serializable, NetSerializable]
 public sealed class RBMKSetControlRodTargetMessage : BoundUserInterfaceMessage
 {
-    public readonly EntityUid Rod;
+    public readonly NetEntity Rod;
     public readonly float TargetInsertion;
 
-    public RBMKSetControlRodTargetMessage(EntityUid rod, float targetInsertion)
+    public RBMKSetControlRodTargetMessage(NetEntity rod, float targetInsertion)
     {
         Rod = rod;
         TargetInsertion = targetInsertion;

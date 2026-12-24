@@ -9,11 +9,11 @@ namespace Content.Client.DeadSpace.RBMK.UI;
 [GenerateTypedNameReferences]
 public sealed partial class RBMKControlPanelWindow : DefaultWindow
 {
-    private readonly Dictionary<EntityUid, RodControls> _rodControls = new();
+    private readonly Dictionary<NetEntity, RodControls> _rodControls = new();
 
     private bool _updating;
 
-    public event Action<EntityUid, float>? OnTargetChanged;
+    public event Action<NetEntity, float>? OnTargetChanged;
 
     public RBMKControlPanelWindow()
     {
@@ -24,7 +24,7 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
     {
         _updating = true;
 
-        var actualRods = new HashSet<EntityUid>();
+        var actualRods = new HashSet<NetEntity>();
 
         foreach (var rod in state.Rods)
         {
@@ -45,7 +45,7 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
                 controls.Target.Value = rod.TargetInsertion;
         }
 
-        var removed = new List<EntityUid>();
+        var removed = new List<NetEntity>();
 
         foreach (var (uid, controls) in _rodControls)
         {
@@ -64,7 +64,7 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
         _updating = false;
     }
 
-    private RodControls CreateRodControls(EntityUid rodUid)
+    private RodControls CreateRodControls(NetEntity rodUid)
     {
         var container = new BoxContainer
         {
@@ -75,7 +75,8 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
 
         var status = new Label
         {
-            Text = Loc.GetString("rbmk-control-panel-rod-status",
+            Text = Loc.GetString(
+                "rbmk-control-panel-rod-status",
                 ("insertion", 0f)),
             HorizontalExpand = true
         };

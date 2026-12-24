@@ -66,7 +66,6 @@ public sealed partial class RBMKControlPanelLinkSystem : EntitySystem
             _pendingLinks.Remove(args.User);
 
             component.LinkedCell = null;
-            Dirty(uid, component);
 
             _popup.PopupEntity(
                 Loc.GetString("rbmk-control-panel-unlinked"),
@@ -125,7 +124,6 @@ public sealed partial class RBMKControlPanelLinkSystem : EntitySystem
         }
 
         panel.LinkedCell = uid;
-        Dirty(pending.Panel, panel);
 
         _pendingLinks.Remove(args.User);
 

@@ -89,7 +89,7 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
                     continue;
 
                 rods.Add(new RBMKControlRodUiEntry(
-                    rodUid,
+                    GetNetEntity(rodUid),
                     rod.Insertion,
                     rod.TargetInsertion));
             }
@@ -120,13 +120,16 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
             reactor == null)
             return;
 
-        if (!TryComp<TransformComponent>(message.Rod, out var rodTransform))
+        if (!TryGetEntity(message.Rod, out var rodUid) || rodUid == null)
+            return;
+
+        var rodEntity = rodUid.Value;
+
+        if (!TryComp<TransformComponent>(rodEntity, out var rodTransform))
             return;
 
         var channelUid = rodTransform.ParentUid;
 
-        // Проверяем, что стержень установлен именно в канал
-        // связанного с панелью реактора.
         if (!reactor.Cells.Contains(channelUid))
             return;
 
@@ -134,11 +137,11 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
             channel.CellType != RBMKCellType.ControlRodChannel)
             return;
 
-        if (!HasComp<RBMKControlRodComponent>(message.Rod))
+        if (!HasComp<RBMKControlRodComponent>(rodEntity))
             return;
 
         _rodSystem.SetTargetInsertion(
-            message.Rod,
+            rodEntity,
             Math.Clamp(message.TargetInsertion, 0f, 100f));
 
         UpdateUi(uid);
