@@ -1,0 +1,120 @@
+- type: entity
+  id: RBMKStructureBlock
+  parent: BaseMachine
+  name: RBMK structural block
+  description: A structural element of an RBMK reactor.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKCell
+    material: Structure
+
+- type: entity
+  id: RBMKFuelChannel
+  parent: BaseMachine
+  name: RBMK fuel channel
+  description: A channel designed to hold a nuclear fuel rod.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKCell
+    material: FuelChannel
+  - type: ContainerContainer
+    containers:
+      fuel_rod: !type:ContainerSlot {}
+  - type: ItemSlots
+    slots:
+      fuel_rod:
+        name: rbmk-fuel-channel-slot-name
+        whitelist:
+          components:
+          - RBMKFuelRod
+
+- type: entity
+  id: RBMKGraphiteModerator
+  parent: BaseMachine
+  name: RBMK graphite moderator
+  description: Graphite block used to moderate neutron flux.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKCell
+    material: Graphite
+
+- type: entity
+  id: RBMKNeutronReflector
+  parent: BaseMachine
+  name: RBMK neutron reflector
+  description: A block designed to reflect neutrons back into the reactor.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKCell
+    material: Reflector
+
+- type: entity
+  id: RBMKNeutronAbsorber
+  parent: BaseMachine
+  name: RBMK neutron absorber
+  description: A block that absorbs neutron flux.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKCell
+    material: NeutronAbsorber
+
+- type: entity
+  id: RBMKControlRodChannel
+  parent: BaseMachine
+  name: RBMK control rod channel
+  description: A channel designed to accommodate a control rod.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKCell
+    material: ControlRodChannel
+
+- type: entity
+  id: RBMKSteamChannel
+  parent: BaseMachine
+  name: RBMK steam channel
+  description: A channel used to transfer heat to the reactor coolant.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKCell
+    material: SteamChannel
+
+- type: entity
+  id: RBMKFuelRod
+  parent: BaseItem
+  name: RBMK fuel rod
+  description: A replaceable nuclear fuel rod for an RBMK reactor.
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_1
+  - type: Item
+    size: Large
+  - type: RBMKFuelRod
