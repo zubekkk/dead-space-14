@@ -10,7 +10,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    material: Structure
+    type: Structure
 
 - type: entity
   id: RBMKFuelChannel
@@ -24,7 +24,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    material: FuelChannel
+    type: FuelChannel
   - type: ContainerContainer
     containers:
       fuel_rod: !type:ContainerSlot {}
@@ -48,7 +48,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    material: Graphite
+    type: Graphite
 
 - type: entity
   id: RBMKNeutronReflector
@@ -62,7 +62,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    material: Reflector
+    type: Reflector
 
 - type: entity
   id: RBMKNeutronAbsorber
@@ -76,7 +76,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    material: NeutronAbsorber
+    type: NeutronAbsorber
 
 - type: entity
   id: RBMKControlRodChannel
@@ -90,7 +90,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    material: ControlRodChannel
+    type: ControlRodChannel
 
 - type: entity
   id: RBMKSteamChannel
@@ -104,7 +104,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    material: SteamChannel
+    type: SteamChannel
 
 - type: entity
   id: RBMKFuelRod
