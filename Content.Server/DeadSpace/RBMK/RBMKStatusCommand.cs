@@ -46,7 +46,7 @@ public sealed partial class RBMKStatusCommand : IConsoleCommand
             {
                 var cellType = "Unknown";
                 if (_entityManager.TryGetComponent<RBMKCellComponent>(cell, out var rbmkCell))
-                    cellType = rbmkCell.Type.ToString();
+                    cellType = rbmkCell.CellType.ToString();
                 shell.WriteLine(
                     $"  Cell={cell} | type={cellType} | Position=({position.X}, {position.Y})");
             }

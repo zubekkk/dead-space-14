@@ -10,7 +10,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    type: Structure
+    cellType: Structure
 
 - type: entity
   id: RBMKFuelChannel
@@ -24,7 +24,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    type: FuelChannel
+    cellType: FuelChannel
   - type: ContainerContainer
     containers:
       fuel_rod: !type:ContainerSlot {}
@@ -48,7 +48,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    type: Graphite
+    cellType: Graphite
 
 - type: entity
   id: RBMKNeutronReflector
@@ -62,7 +62,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    type: Reflector
+    cellType: Reflector
 
 - type: entity
   id: RBMKNeutronAbsorber
@@ -76,7 +76,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    type: NeutronAbsorber
+    cellType: NeutronAbsorber
 
 - type: entity
   id: RBMKControlRodChannel
@@ -90,7 +90,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    type: ControlRodChannel
+    cellType: ControlRodChannel
   - type: ContainerContainer
     containers:
       control_rod: !type:ContainerSlot {}
@@ -114,7 +114,7 @@
     sprite: Structures/Machines/parts.rsi
     state: box_0
   - type: RBMKCell
-    type: SteamChannel
+    cellType: SteamChannel
 
 - type: entity
   id: RBMKFuelRod
@@ -142,3 +142,16 @@
     size: Large
   - type: RBMKControlRod
     movementSpeed: 10
+
+- type: entity
+  id: RBMKControlPanel
+  parent: BaseMachine
+  name: rbmk-control-panel-name
+  description: rbmk-control-panel-desc
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKControlPanel

@@ -16,5 +16,5 @@ public enum RBMKCellType : byte
 public sealed partial class RBMKCellComponent : Component
 {
     [DataField]
-    public RBMKCellType Type = RBMKCellType.Structure;
+    public RBMKCellType CellType = RBMKCellType.Structure;
 }

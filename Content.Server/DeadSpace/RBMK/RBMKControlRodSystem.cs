@@ -20,7 +20,7 @@ public sealed class RBMKControlRodSystem : EntitySystem
                     out var channel))
                 continue;
 
-            if (channel.Type != RBMKCellType.ControlRodChannel)
+            if (channel.CellType != RBMKCellType.ControlRodChannel)
                 continue;
 
             rod.Insertion = Math.Clamp(rod.Insertion, 0f, 100f);
