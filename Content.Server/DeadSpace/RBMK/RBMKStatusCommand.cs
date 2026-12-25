@@ -50,6 +50,16 @@ public sealed partial class RBMKStatusCommand : IConsoleCommand
                 shell.WriteLine(
                     $"  Cell={cell} | type={cellType} | Position=({position.X}, {position.Y})");
             }
+
+            shell.WriteLine($"  Vacuum cells={reactor.VacuumCells.Count}");
+
+            foreach (var position in reactor.VacuumCells
+                        .OrderBy(pos => pos.X)
+                        .ThenBy(pos => pos.Y))
+            {
+                shell.WriteLine(
+                    $"  Cell=Vacuum | Position=({position.X}, {position.Y})");
+            }
         }
     }
 }
