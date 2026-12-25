@@ -1,3 +1,4 @@
+
 using Content.Shared.DeadSpace.RBMK;
 
 namespace Content.Server.DeadSpace.RBMK;
@@ -25,10 +26,46 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         IEnumerable<KeyValuePair<(EntityUid Grid, Vector2i Position), RBMKNeutronCellState>> cellStates,
         double deltaTime)
     {
+        FastAbsorbed = 0.0;
+        ThermalAbsorbed = 0.0;
+
+        var controlRods = new Dictionary<EntityUid, RBMKControlRodComponent>();
+
+        var rodQuery = EntityQueryEnumerator<
+            RBMKControlRodComponent,
+            TransformComponent>();
+
+        while (rodQuery.MoveNext(out var rodUid, out var rod, out var transform))
+        {
+            controlRods[transform.ParentUid] = rod;
+        }
+
         foreach (var (key, state) in cellStates)
         {
             if (!TryGetCell(key.Grid, key.Position, out var cellUid))
                 continue;
+
+            if (TryComp<RBMKControlRodCellComponent>(cellUid, out var channel) &&
+                controlRods.TryGetValue(cellUid, out var controlRod))
+            {
+                var insertion = Math.Clamp(channel.Insertion / 100.0, 0.0, 1.0);
+
+                var fastAbsorption = GetCoefficient(
+                    controlRod.FastNeutronAbsorption * insertion);
+
+                var thermalAbsorption = GetCoefficient(
+                    controlRod.ThermalNeutronAbsorption * insertion);
+
+                FastAbsorbed += ApplyAbsorption(
+                    state,
+                    RBMKNeutronGroup.Fast,
+                    fastAbsorption);
+
+                ThermalAbsorbed += ApplyAbsorption(
+                    state,
+                    RBMKNeutronGroup.Thermal,
+                    thermalAbsorption);
+            }
 
             if (!TryComp(cellUid, out RBMKNeutronPropertiesComponent? properties))
                 continue;
@@ -42,42 +79,34 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         RBMKNeutronCellState state,
         RBMKNeutronPropertiesComponent properties)
     {
-        var absorption = GetCoefficient(properties.FastAbsorption);
-
         FastAbsorbed += ApplyAbsorption(
             state,
             RBMKNeutronGroup.Fast,
-            absorption);
+            GetCoefficient(properties.FastAbsorption));
 
-        var moderation = GetCoefficient(properties.FastModeration);
-
-        ApplyModeration(state, moderation);
-
-        var scattering = GetCoefficient(properties.FastScattering);
+        ApplyModeration(
+            state,
+            GetCoefficient(properties.FastModeration));
 
         ApplyScattering(
             state,
             RBMKNeutronGroup.Fast,
-            scattering);
+            GetCoefficient(properties.FastScattering));
     }
 
     private void ProcessThermalNeutrons(
         RBMKNeutronCellState state,
         RBMKNeutronPropertiesComponent properties)
     {
-        var absorption = GetCoefficient(properties.ThermalAbsorption);
-
         ThermalAbsorbed += ApplyAbsorption(
             state,
             RBMKNeutronGroup.Thermal,
-            absorption);
-
-        var scattering = GetCoefficient(properties.ThermalScattering);
+            GetCoefficient(properties.ThermalAbsorption));
 
         ApplyScattering(
             state,
             RBMKNeutronGroup.Thermal,
-            scattering);
+            GetCoefficient(properties.ThermalScattering));
     }
 
     private static double ApplyAbsorption(
@@ -90,6 +119,7 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         foreach (var direction in Directions)
         {
             var amount = GetAmount(state, group, direction);
+
             absorbed += state.TakeNeutrons(
                 group,
                 direction,

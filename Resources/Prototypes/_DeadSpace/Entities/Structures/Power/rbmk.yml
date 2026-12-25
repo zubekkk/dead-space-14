@@ -52,6 +52,11 @@
   - type: RBMKCell
     cellType: Graphite
   - type: RBMKNeutronProperties
+    fastScattering: 0.15
+    fastModeration: 0.65
+    fastAbsorption: 0.005
+    thermalScattering: 0.10
+    thermalAbsorption: 0.005
 
 - type: entity
   id: RBMKNeutronReflector
@@ -67,6 +72,10 @@
   - type: RBMKCell
     cellType: Reflector
   - type: RBMKNeutronProperties
+    fastScattering: 0.65
+    fastAbsorption: 0.005
+    thermalScattering: 0.65
+    thermalAbsorption: 0.005
 
 - type: entity
   id: RBMKNeutronAbsorber
@@ -82,6 +91,8 @@
   - type: RBMKCell
     cellType: NeutronAbsorber
   - type: RBMKNeutronProperties
+    fastAbsorption: 0.80
+    thermalAbsorption: 0.95
 
 - type: entity
   id: RBMKControlRodChannel
@@ -179,6 +190,8 @@
   - type: Item
     size: Large
   - type: RBMKControlRod
+    fastNeutronAbsorption: 0.35
+    thermalNeutronAbsorption: 0.85
 
 - type: entity
   id: RBMKControlPanel
