@@ -16,6 +16,8 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
 
     public double TotalAbsorbed => FastAbsorbed + ThermalAbsorbed;
 
+    public RBMKNeutronInteractionResult LastStep { get; private set; }
+
     public override void Initialize()
     {
         base.Initialize();
@@ -23,11 +25,18 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         _construction = _entitySystem.GetEntitySystem<RBMKConstructionSystem>();
     }
 
-    public void ProcessStep(
+    public RBMKNeutronInteractionResult ProcessStep(
         IEnumerable<KeyValuePair<(EntityUid Grid, Vector2i Position), RBMKNeutronCellState>> cellStates,
         double deltaTime)
     {
+        LastStep = default;
+
+        if (!double.IsFinite(deltaTime) || deltaTime <= 0.0)
+            return LastStep;
+
         _pending.Clear();
+
+        var result = new RBMKNeutronInteractionResult();
 
         foreach (var entry in cellStates)
         {
@@ -41,8 +50,8 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
             if (!TryComp(cellUid, out RBMKNeutronPropertiesComponent? properties))
                 continue;
 
-            ProcessFastNeutrons(state, properties, deltaTime);
-            ProcessThermalNeutrons(state, properties, deltaTime);
+            ProcessFastNeutrons(state, properties, deltaTime, ref result);
+            ProcessThermalNeutrons(state, properties, deltaTime, ref result);
         }
 
         foreach (var pending in _pending)
@@ -52,12 +61,20 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
                 pending.Direction,
                 pending.Amount);
         }
+
+        LastStep = result;
+
+        FastAbsorbed += result.FastAbsorbed;
+        ThermalAbsorbed += result.ThermalAbsorbed;
+
+        return result;
     }
 
     private void ProcessFastNeutrons(
         RBMKNeutronCellState state,
         RBMKNeutronPropertiesComponent properties,
-        double deltaTime)
+        double deltaTime,
+        ref RBMKNeutronInteractionResult result)
     {
         var scatteringRate = GetRate(properties.FastScatteringRate);
         var downscatterRate = GetRate(properties.FastToThermalRate);
@@ -68,17 +85,49 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         if (!double.IsFinite(totalRate) || totalRate <= 0.0)
             return;
 
-        ProcessFastDirection(state, RBMKNeutronDirection.North, state.FastNorth,
-            scatteringRate, downscatterRate, absorptionRate, totalRate, deltaTime);
+        ProcessFastDirection(
+            state,
+            RBMKNeutronDirection.North,
+            state.FastNorth,
+            scatteringRate,
+            downscatterRate,
+            absorptionRate,
+            totalRate,
+            deltaTime,
+            ref result);
 
-        ProcessFastDirection(state, RBMKNeutronDirection.South, state.FastSouth,
-            scatteringRate, downscatterRate, absorptionRate, totalRate, deltaTime);
+        ProcessFastDirection(
+            state,
+            RBMKNeutronDirection.South,
+            state.FastSouth,
+            scatteringRate,
+            downscatterRate,
+            absorptionRate,
+            totalRate,
+            deltaTime,
+            ref result);
 
-        ProcessFastDirection(state, RBMKNeutronDirection.East, state.FastEast,
-            scatteringRate, downscatterRate, absorptionRate, totalRate, deltaTime);
+        ProcessFastDirection(
+            state,
+            RBMKNeutronDirection.East,
+            state.FastEast,
+            scatteringRate,
+            downscatterRate,
+            absorptionRate,
+            totalRate,
+            deltaTime,
+            ref result);
 
-        ProcessFastDirection(state, RBMKNeutronDirection.West, state.FastWest,
-            scatteringRate, downscatterRate, absorptionRate, totalRate, deltaTime);
+        ProcessFastDirection(
+            state,
+            RBMKNeutronDirection.West,
+            state.FastWest,
+            scatteringRate,
+            downscatterRate,
+            absorptionRate,
+            totalRate,
+            deltaTime,
+            ref result);
     }
 
     private void ProcessFastDirection(
@@ -89,15 +138,20 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         double downscatterRate,
         double absorptionRate,
         double totalRate,
-        double deltaTime)
+        double deltaTime,
+        ref RBMKNeutronInteractionResult result)
     {
-        if (available <= 0.0)
+        if (!double.IsFinite(available) || available <= 0.0)
             return;
 
         var probability = 1.0 - Math.Exp(-totalRate * deltaTime);
+
+        if (!double.IsFinite(probability) || probability <= 0.0)
+            return;
+
         var reacted = available * probability;
 
-        if (reacted <= 0.0)
+        if (!double.IsFinite(reacted) || reacted <= 0.0)
             return;
 
         var taken = state.TakeNeutrons(
@@ -108,20 +162,23 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         if (taken <= 0.0)
             return;
 
-        var scattered = taken * scatteringRate / totalRate;
-        var downscattered = taken * downscatterRate / totalRate;
-        var absorbed = taken - scattered - downscattered;
+        var scattered = taken * (scatteringRate / totalRate);
+        var downscattered = taken * (downscatterRate / totalRate);
+        var absorbed = Math.Max(0.0, taken - scattered - downscattered);
 
         AddIsotropic(state, RBMKNeutronGroup.Fast, scattered);
         AddIsotropic(state, RBMKNeutronGroup.Thermal, downscattered);
 
-        FastAbsorbed += absorbed;
+        result.AddFastScattered(scattered);
+        result.AddFastDownscattered(downscattered);
+        result.AddFastAbsorbed(absorbed);
     }
 
     private void ProcessThermalNeutrons(
         RBMKNeutronCellState state,
         RBMKNeutronPropertiesComponent properties,
-        double deltaTime)
+        double deltaTime,
+        ref RBMKNeutronInteractionResult result)
     {
         var scatteringRate = GetRate(properties.ThermalScatteringRate);
         var absorptionRate = GetRate(properties.ThermalAbsorptionRate);
@@ -131,17 +188,45 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         if (!double.IsFinite(totalRate) || totalRate <= 0.0)
             return;
 
-        ProcessThermalDirection(state, RBMKNeutronDirection.North, state.ThermalNorth,
-            scatteringRate, absorptionRate, totalRate, deltaTime);
+        ProcessThermalDirection(
+            state,
+            RBMKNeutronDirection.North,
+            state.ThermalNorth,
+            scatteringRate,
+            absorptionRate,
+            totalRate,
+            deltaTime,
+            ref result);
 
-        ProcessThermalDirection(state, RBMKNeutronDirection.South, state.ThermalSouth,
-            scatteringRate, absorptionRate, totalRate, deltaTime);
+        ProcessThermalDirection(
+            state,
+            RBMKNeutronDirection.South,
+            state.ThermalSouth,
+            scatteringRate,
+            absorptionRate,
+            totalRate,
+            deltaTime,
+            ref result);
 
-        ProcessThermalDirection(state, RBMKNeutronDirection.East, state.ThermalEast,
-            scatteringRate, absorptionRate, totalRate, deltaTime);
+        ProcessThermalDirection(
+            state,
+            RBMKNeutronDirection.East,
+            state.ThermalEast,
+            scatteringRate,
+            absorptionRate,
+            totalRate,
+            deltaTime,
+            ref result);
 
-        ProcessThermalDirection(state, RBMKNeutronDirection.West, state.ThermalWest,
-            scatteringRate, absorptionRate, totalRate, deltaTime);
+        ProcessThermalDirection(
+            state,
+            RBMKNeutronDirection.West,
+            state.ThermalWest,
+            scatteringRate,
+            absorptionRate,
+            totalRate,
+            deltaTime,
+            ref result);
     }
 
     private void ProcessThermalDirection(
@@ -151,15 +236,20 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         double scatteringRate,
         double absorptionRate,
         double totalRate,
-        double deltaTime)
+        double deltaTime,
+        ref RBMKNeutronInteractionResult result)
     {
-        if (available <= 0.0)
+        if (!double.IsFinite(available) || available <= 0.0)
             return;
 
         var probability = 1.0 - Math.Exp(-totalRate * deltaTime);
+
+        if (!double.IsFinite(probability) || probability <= 0.0)
+            return;
+
         var reacted = available * probability;
 
-        if (reacted <= 0.0)
+        if (!double.IsFinite(reacted) || reacted <= 0.0)
             return;
 
         var taken = state.TakeNeutrons(
@@ -170,12 +260,13 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         if (taken <= 0.0)
             return;
 
-        var scattered = taken * scatteringRate / totalRate;
-        var absorbed = taken - scattered;
+        var scattered = taken * (scatteringRate / totalRate);
+        var absorbed = Math.Max(0.0, taken - scattered);
 
         AddIsotropic(state, RBMKNeutronGroup.Thermal, scattered);
 
-        ThermalAbsorbed += absorbed;
+        result.AddThermalScattered(scattered);
+        result.AddThermalAbsorbed(absorbed);
     }
 
     private void AddIsotropic(
@@ -183,7 +274,7 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         RBMKNeutronGroup group,
         double amount)
     {
-        if (amount <= 0.0)
+        if (!double.IsFinite(amount) || amount <= 0.0)
             return;
 
         var portion = amount / 4.0;
