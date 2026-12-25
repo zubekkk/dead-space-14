@@ -9,7 +9,7 @@ namespace Content.Client.DeadSpace.RBMK.UI;
 [GenerateTypedNameReferences]
 public sealed partial class RBMKControlPanelWindow : DefaultWindow
 {
-    private readonly Dictionary<NetEntity, RodControls> _rodControls = new();
+    private readonly Dictionary<NetEntity, ChannelControls> _channelControls = new();
 
     private bool _updating;
 
@@ -24,32 +24,41 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
     {
         _updating = true;
 
-        var actualRods = new HashSet<NetEntity>();
+        var actualChannels = new HashSet<NetEntity>();
 
-        foreach (var rod in state.Rods)
+        foreach (var channel in state.Channels)
         {
-            actualRods.Add(rod.Rod);
+            actualChannels.Add(channel.Channel);
 
-            if (!_rodControls.TryGetValue(rod.Rod, out var controls))
+            if (!_channelControls.TryGetValue(
+                    channel.Channel,
+                    out var controls))
             {
-                controls = CreateRodControls(rod.Rod);
-                _rodControls.Add(rod.Rod, controls);
+                controls = CreateChannelControls(channel.Channel);
+
+                _channelControls.Add(channel.Channel, controls);
                 RodsContainer.AddChild(controls.Container);
             }
 
-            controls.Status.Text = Loc.GetString(
-                "rbmk-control-panel-rod-status",
-                ("insertion", rod.Insertion));
+            controls.Status.Text = channel.HasRod
+                ? Loc.GetString(
+                    "rbmk-control-panel-channel-status",
+                    ("insertion", channel.Insertion),
+                    ("target", channel.TargetInsertion))
+                : Loc.GetString(
+                    "rbmk-control-panel-channel-empty",
+                    ("insertion", channel.Insertion),
+                    ("target", channel.TargetInsertion));
 
             if (!controls.Target.HasKeyboardFocus())
-                controls.Target.Value = rod.TargetInsertion;
+                controls.Target.Value = channel.TargetInsertion;
         }
 
         var removed = new List<NetEntity>();
 
-        foreach (var (uid, controls) in _rodControls)
+        foreach (var (uid, controls) in _channelControls)
         {
-            if (actualRods.Contains(uid))
+            if (actualChannels.Contains(uid))
                 continue;
 
             RodsContainer.RemoveChild(controls.Container);
@@ -57,14 +66,14 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
         }
 
         foreach (var uid in removed)
-            _rodControls.Remove(uid);
+            _channelControls.Remove(uid);
 
-        NoRodsLabel.Visible = state.Rods.Count == 0;
+        NoRodsLabel.Visible = state.Channels.Count == 0;
 
         _updating = false;
     }
 
-    private RodControls CreateRodControls(NetEntity rodUid)
+    private ChannelControls CreateChannelControls(NetEntity channelUid)
     {
         var container = new BoxContainer
         {
@@ -75,9 +84,6 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
 
         var status = new Label
         {
-            Text = Loc.GetString(
-                "rbmk-control-panel-rod-status",
-                ("insertion", 0f)),
             HorizontalExpand = true
         };
 
@@ -91,16 +97,16 @@ public sealed partial class RBMKControlPanelWindow : DefaultWindow
             if (_updating)
                 return;
 
-            OnTargetChanged?.Invoke(rodUid, args.Value);
+            OnTargetChanged?.Invoke(channelUid, args.Value);
         };
 
         container.AddChild(status);
         container.AddChild(target);
 
-        return new RodControls(container, status, target);
+        return new ChannelControls(container, status, target);
     }
 
-    private sealed record RodControls(
+    private sealed record ChannelControls(
         BoxContainer Container,
         Label Status,
         FloatSpinBox Target);

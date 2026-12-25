@@ -6,7 +6,7 @@
                   SeparationOverride="8">
         <Label Text="{Loc 'rbmk-control-panel-window-description'}" />
         <Label Name="NoRodsLabel"
-               Text="{Loc 'rbmk-control-panel-no-rods'}" />
+               Text="{Loc 'rbmk-control-panel-no-channels'}" />
         <ScrollContainer VerticalExpand="True">
             <BoxContainer Name="RodsContainer"
                           Orientation="Vertical"

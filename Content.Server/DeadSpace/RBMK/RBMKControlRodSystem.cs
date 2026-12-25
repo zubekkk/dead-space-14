@@ -1,4 +1,3 @@
-
 using Content.Shared.DeadSpace.RBMK;
 
 namespace Content.Server.DeadSpace.RBMK;
@@ -9,50 +8,46 @@ public sealed class RBMKControlRodSystem : EntitySystem
     {
         base.Update(frameTime);
 
-        var query = EntityQueryEnumerator<
-            RBMKControlRodComponent,
-            TransformComponent>();
+        var query = EntityQueryEnumerator<RBMKControlRodCellComponent>();
 
-        while (query.MoveNext(out var uid, out var rod, out var xform))
+        while (query.MoveNext(out var uid, out var channel))
         {
-            if (!TryComp<RBMKCellComponent>(
-                    xform.ParentUid,
-                    out var channel))
-                continue;
-
-            if (channel.CellType != RBMKCellType.ControlRodChannel)
-                continue;
-
-            rod.Insertion = Math.Clamp(rod.Insertion, 0f, 100f);
-            rod.TargetInsertion = Math.Clamp(
-                rod.TargetInsertion,
+            channel.Insertion = Math.Clamp(
+                channel.Insertion,
                 0f,
                 100f);
 
-            var difference = rod.TargetInsertion - rod.Insertion;
+            channel.TargetInsertion = Math.Clamp(
+                channel.TargetInsertion,
+                0f,
+                100f);
+
+            var difference = channel.TargetInsertion - channel.Insertion;
 
             if (Math.Abs(difference) < 0.001f)
                 continue;
 
-            var step = Math.Max(0f, rod.MovementSpeed) * frameTime;
+            var step = Math.Max(0f, channel.MovementSpeed) * frameTime;
 
             if (Math.Abs(difference) <= step)
             {
-                rod.Insertion = rod.TargetInsertion;
+                channel.Insertion = channel.TargetInsertion;
             }
             else
             {
-                rod.Insertion += Math.Sign(difference) * step;
+                channel.Insertion += Math.Sign(difference) * step;
             }
         }
     }
 
-    public bool SetTargetInsertion(EntityUid uid, float target)
+    public bool SetTargetInsertion(EntityUid channelUid, float target)
     {
-        if (!TryComp<RBMKControlRodComponent>(uid, out var rod))
+        if (!TryComp<RBMKControlRodCellComponent>(
+                channelUid,
+                out var channel))
             return false;
 
-        rod.TargetInsertion = Math.Clamp(target, 0f, 100f);
+        channel.TargetInsertion = Math.Clamp(target, 0f, 100f);
         return true;
     }
 }

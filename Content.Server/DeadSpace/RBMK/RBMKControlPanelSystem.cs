@@ -66,43 +66,61 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
         if (!_ui.IsUiOpen(panel, RBMKControlPanelUiKey.Key))
             return;
 
-        var rods = new List<RBMKControlRodUiEntry>();
+        var channels = new List<RBMKControlRodChannelUiEntry>();
 
         if (_linkSystem.TryGetLinkedReactor(panel, out var reactor) &&
             reactor != null)
         {
-            var query = EntityQueryEnumerator<
+            var occupiedChannels = new HashSet<EntityUid>();
+
+            var rodQuery = EntityQueryEnumerator<
                 RBMKControlRodComponent,
                 TransformComponent>();
 
-            while (query.MoveNext(out var rodUid, out var rod, out var xform))
+            while (rodQuery.MoveNext(out var rodUid, out _, out var rodTransform))
             {
-                var channelUid = xform.ParentUid;
+                var channelUid = rodTransform.ParentUid;
 
                 if (!reactor.Cells.Contains(channelUid))
                     continue;
 
-                if (!TryComp<RBMKCellComponent>(channelUid, out var channel))
+                if (!HasComp<RBMKControlRodCellComponent>(channelUid))
                     continue;
 
-                if (channel.CellType != RBMKCellType.ControlRodChannel)
+                occupiedChannels.Add(channelUid);
+            }
+
+            foreach (var channelUid in reactor.Cells)
+            {
+                if (!TryComp<RBMKCellComponent>(
+                        channelUid,
+                        out var cell))
                     continue;
 
-                rods.Add(new RBMKControlRodUiEntry(
-                    GetNetEntity(rodUid),
-                    rod.Insertion,
-                    rod.TargetInsertion));
+                if (cell.CellType != RBMKCellType.ControlRodChannel)
+                    continue;
+
+                if (!TryComp<RBMKControlRodCellComponent>(
+                        channelUid,
+                        out var channel))
+                    continue;
+
+                channels.Add(new RBMKControlRodChannelUiEntry(
+                    GetNetEntity(channelUid),
+                    channel.Insertion,
+                    channel.TargetInsertion,
+                    occupiedChannels.Contains(channelUid)));
             }
         }
 
-        rods = rods
-            .OrderBy(rod => rod.Rod.ToString())
+        channels = channels
+            .OrderBy(channel => channel.Channel.ToString())
             .ToList();
 
         _ui.SetUiState(
             panel,
             RBMKControlPanelUiKey.Key,
-            new RBMKControlPanelBoundUserInterfaceState(rods));
+            new RBMKControlPanelBoundUserInterfaceState(channels));
     }
 
     private void OnSetControlRodTarget(
@@ -120,29 +138,27 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
             reactor == null)
             return;
 
-        if (!TryGetEntity(message.Rod, out var rodUid) || rodUid == null)
+        if (!TryGetEntity(message.Channel, out var channelUid) ||
+            channelUid == null)
             return;
 
-        var rodEntity = rodUid.Value;
+        var channelEntity = channelUid.Value;
 
-        if (!TryComp<TransformComponent>(rodEntity, out var rodTransform))
+        if (!reactor.Cells.Contains(channelEntity))
             return;
 
-        var channelUid = rodTransform.ParentUid;
-
-        if (!reactor.Cells.Contains(channelUid))
+        if (!TryComp<RBMKCellComponent>(
+                channelEntity,
+                out var cell))
             return;
 
-        if (!TryComp<RBMKCellComponent>(channelUid, out var channel) ||
-            channel.CellType != RBMKCellType.ControlRodChannel)
+        if (cell.CellType != RBMKCellType.ControlRodChannel)
             return;
 
-        if (!HasComp<RBMKControlRodComponent>(rodEntity))
+        if (!_rodSystem.SetTargetInsertion(
+                channelEntity,
+                message.TargetInsertion))
             return;
-
-        _rodSystem.SetTargetInsertion(
-            rodEntity,
-            Math.Clamp(message.TargetInsertion, 0f, 100f));
 
         UpdateUi(uid);
     }

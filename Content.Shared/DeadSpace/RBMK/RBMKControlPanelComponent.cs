@@ -17,41 +17,47 @@ public enum RBMKControlPanelUiKey : byte
 [Serializable, NetSerializable]
 public sealed class RBMKControlPanelBoundUserInterfaceState : BoundUserInterfaceState
 {
-    public readonly List<RBMKControlRodUiEntry> Rods;
+    public readonly List<RBMKControlRodChannelUiEntry> Channels;
 
-    public RBMKControlPanelBoundUserInterfaceState(List<RBMKControlRodUiEntry> rods)
+    public RBMKControlPanelBoundUserInterfaceState(
+        List<RBMKControlRodChannelUiEntry> channels)
     {
-        Rods = rods;
+        Channels = channels;
     }
 }
 
 [Serializable, NetSerializable]
-public sealed class RBMKControlRodUiEntry
+public sealed class RBMKControlRodChannelUiEntry
 {
-    public readonly NetEntity Rod;
+    public readonly NetEntity Channel;
     public readonly float Insertion;
     public readonly float TargetInsertion;
+    public readonly bool HasRod;
 
-    public RBMKControlRodUiEntry(
-        NetEntity rod,
+    public RBMKControlRodChannelUiEntry(
+        NetEntity channel,
         float insertion,
-        float targetInsertion)
+        float targetInsertion,
+        bool hasRod)
     {
-        Rod = rod;
+        Channel = channel;
         Insertion = insertion;
         TargetInsertion = targetInsertion;
+        HasRod = hasRod;
     }
 }
 
 [Serializable, NetSerializable]
 public sealed class RBMKSetControlRodTargetMessage : BoundUserInterfaceMessage
 {
-    public readonly NetEntity Rod;
+    public readonly NetEntity Channel;
     public readonly float TargetInsertion;
 
-    public RBMKSetControlRodTargetMessage(NetEntity rod, float targetInsertion)
+    public RBMKSetControlRodTargetMessage(
+        NetEntity channel,
+        float targetInsertion)
     {
-        Rod = rod;
+        Channel = channel;
         TargetInsertion = targetInsertion;
     }
 }

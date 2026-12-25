@@ -91,6 +91,8 @@
     state: box_0
   - type: RBMKCell
     cellType: ControlRodChannel
+  - type: RBMKControlRodCell
+    movementSpeed: 10
   - type: ContainerContainer
     containers:
       control_rod: !type:ContainerSlot {}
@@ -141,7 +143,6 @@
   - type: Item
     size: Large
   - type: RBMKControlRod
-    movementSpeed: 10
 
 - type: entity
   id: RBMKControlPanel

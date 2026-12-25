@@ -29,8 +29,8 @@ public sealed class RBMKControlPanelBoundUserInterface : BoundUserInterface
             _window?.UpdateState(panelState);
     }
 
-    private void OnTargetChanged(NetEntity rod, float target)
+    private void OnTargetChanged(NetEntity channel, float target)
     {
-        SendMessage(new RBMKSetControlRodTargetMessage(rod, target));
+        SendMessage(new RBMKSetControlRodTargetMessage(channel, target));
     }
 }

@@ -4,6 +4,8 @@ rbmk-control-panel-unlinked = Связь панели с реактором сб
 rbmk-control-panel-invalid-cell = Этот блок не принадлежит действующему реактору.
 
 rbmk-control-panel-window-title = Управление реактором РБМК
-rbmk-control-panel-window-description = Индивидуальная регулировка управляющих стержней.
-rbmk-control-panel-no-rods = Управляющие стержни не обнаружены.
-rbmk-control-panel-rod-status = Текущее положение: { $insertion }%
+rbmk-control-panel-window-description = Индивидуальная регулировка управляющих каналов.
+rbmk-control-panel-no-channels = Управляющие каналы не обнаружены.
+
+rbmk-control-panel-channel-status = Положение: { $insertion }% → { $target }%
+rbmk-control-panel-channel-empty = Положение: { $insertion }% → { $target }% (стержень не установлен)
