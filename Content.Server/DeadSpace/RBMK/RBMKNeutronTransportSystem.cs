@@ -196,7 +196,10 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
                 GetCellState(
                     packet.GridUid,
                     packet.Destination)
-                    .AddNeutrons(packet.Group, packet.Amount);
+                    .AddNeutrons(
+                        packet.Group,
+                        packet.Direction,
+                        packet.Amount);
 
                 continue;
             }
