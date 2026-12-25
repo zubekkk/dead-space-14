@@ -1,11 +1,11 @@
+using Content.Shared.DeadSpace.RBMK.Prototypes;
+using Robust.Shared.Prototypes;
+
 namespace Content.Shared.DeadSpace.RBMK;
 
 [RegisterComponent]
 public sealed partial class RBMKNeutronMaterialComponent : Component
 {
-    [DataField]
-    public double MassDensity;
-
-    [DataField]
-    public Dictionary<string, double> NuclideFractions = new();
+    [DataField(required: true)]
+    public ProtoId<RBMKNeutronMaterialPrototype> Material = default!;
 }
