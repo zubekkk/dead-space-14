@@ -12,17 +12,20 @@ public sealed partial class RBMKNeutronNuclidePrototype : IPrototype
     public double AtomicMass;
 
     [DataField(required: true)]
-    public RBMKNeutronCrossSectionGroup Fast;
+    public RBMKNeutronGroupCrossSections Fast;
 
     [DataField(required: true)]
-    public RBMKNeutronCrossSectionGroup Thermal;
+    public RBMKNeutronGroupCrossSections Thermal;
+
+    [DataField]
+    public double FastToThermal;
 }
 
 [DataDefinition]
-public sealed partial class RBMKNeutronCrossSectionGroup
+public sealed partial class RBMKNeutronGroupCrossSections
 {
     [DataField]
-    public double Absorption;
+    public double Capture;
 
     [DataField]
     public double Fission;
@@ -31,8 +34,5 @@ public sealed partial class RBMKNeutronCrossSectionGroup
     public double Scattering;
 
     [DataField]
-    public double Downscatter;
-
-    [DataField]
-    public double AverageNeutronsPerFission;
+    public double NuBar;
 }
