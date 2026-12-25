@@ -11,6 +11,7 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
     [Dependency] private IGameTiming _gameTiming = default!;
     [Dependency] private RBMKControlPanelLinkSystem _linkSystem = default!;
     [Dependency] private RBMKControlRodSystem _rodSystem = default!;
+    [Dependency] private RBMKNeutronTransportSystem _neutronTransport = default!;
 
     private static readonly TimeSpan UiUpdateInterval =
         TimeSpan.FromSeconds(0.25);
@@ -67,17 +68,30 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
             return;
 
         var channels = new List<RBMKControlRodChannelUiEntry>();
+        var neutronCells = new List<RBMKNeutronCellUiEntry>();
 
-        if (_linkSystem.TryGetLinkedReactor(panel, out var reactor) &&
-            reactor != null)
+        var hasReactor = _linkSystem.TryGetLinkedReactor(
+            panel,
+            out var reactor) && reactor != null;
+
+        var grid = default(NetEntity);
+        var reactorId = 0;
+
+        if (hasReactor)
         {
+            grid = GetNetEntity(reactor!.GridUid);
+            reactorId = reactor.Id;
+
             var occupiedChannels = new HashSet<EntityUid>();
 
             var rodQuery = EntityQueryEnumerator<
                 RBMKControlRodComponent,
                 TransformComponent>();
 
-            while (rodQuery.MoveNext(out var rodUid, out _, out var rodTransform))
+            while (rodQuery.MoveNext(
+                    out var rodUid,
+                    out _,
+                    out var rodTransform))
             {
                 var channelUid = rodTransform.ParentUid;
 
@@ -111,6 +125,57 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
                     channel.TargetInsertion,
                     occupiedChannels.Contains(channelUid)));
             }
+
+            foreach (var entry in reactor.CellsByPosition
+                        .OrderBy(entry => entry.Key.X)
+                        .ThenBy(entry => entry.Key.Y))
+            {
+                var position = entry.Key;
+                var cellUid = entry.Value;
+
+                if (!TryComp<RBMKCellComponent>(
+                        cellUid,
+                        out var cell))
+                    continue;
+
+                var fastNorth = 0.0;
+                var fastSouth = 0.0;
+                var fastEast = 0.0;
+                var fastWest = 0.0;
+
+                var thermalNorth = 0.0;
+                var thermalSouth = 0.0;
+                var thermalEast = 0.0;
+                var thermalWest = 0.0;
+
+                if (_neutronTransport.TryGetCellState(
+                        reactor.GridUid,
+                        position,
+                        out var neutronState))
+                {
+                    fastNorth = neutronState.FastNorth;
+                    fastSouth = neutronState.FastSouth;
+                    fastEast = neutronState.FastEast;
+                    fastWest = neutronState.FastWest;
+
+                    thermalNorth = neutronState.ThermalNorth;
+                    thermalSouth = neutronState.ThermalSouth;
+                    thermalEast = neutronState.ThermalEast;
+                    thermalWest = neutronState.ThermalWest;
+                }
+
+                neutronCells.Add(new RBMKNeutronCellUiEntry(
+                    position,
+                    cell.CellType,
+                    fastNorth,
+                    fastSouth,
+                    fastEast,
+                    fastWest,
+                    thermalNorth,
+                    thermalSouth,
+                    thermalEast,
+                    thermalWest));
+            }
         }
 
         channels = channels
@@ -120,7 +185,12 @@ public sealed partial class RBMKControlPanelSystem : EntitySystem
         _ui.SetUiState(
             panel,
             RBMKControlPanelUiKey.Key,
-            new RBMKControlPanelBoundUserInterfaceState(channels));
+            new RBMKControlPanelBoundUserInterfaceState(
+                channels,
+                hasReactor,
+                grid,
+                reactorId,
+                neutronCells));
     }
 
     private void OnSetControlRodTarget(

@@ -5,6 +5,8 @@
                   Margin="5 5 5 5"
                   SeparationOverride="8">
         <Label Text="{Loc 'rbmk-control-panel-window-description'}" />
+        <Label Name="ReactorLabel" />
+        <Label Name="NeutronSummaryLabel" />
         <Label Name="NoRodsLabel"
                Text="{Loc 'rbmk-control-panel-no-channels'}" />
         <ScrollContainer VerticalExpand="True">

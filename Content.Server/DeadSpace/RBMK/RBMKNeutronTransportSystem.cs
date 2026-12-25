@@ -82,6 +82,14 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
         return state;
     }
 
+    public bool TryGetCellState(
+        EntityUid gridUid,
+        Vector2i position,
+        out RBMKNeutronCellState state)
+    {
+        return _cellStates.TryGetValue((gridUid, position), out state!);
+    }
+
     public bool TryAddNeutrons(
         EntityUid gridUid,
         Vector2i position,
