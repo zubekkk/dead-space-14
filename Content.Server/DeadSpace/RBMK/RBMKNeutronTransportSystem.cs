@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace Content.Server.DeadSpace.RBMK;
 
 public sealed class RBMKNeutronTransportSystem : EntitySystem
@@ -15,6 +17,7 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
 
     private double _simulationTime;
 
+    [Dependency] private IEntitySystemManager _entitySystem = default!;
     private RBMKConstructionSystem _construction = default!;
 
     public double SimulationTime => _simulationTime;
@@ -27,9 +30,13 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
 
     public double TotalLeakage => FastLeakage + ThermalLeakage;
 
+    public bool DebugEnabled { get; private set; }
+
     public override void Initialize()
     {
         base.Initialize();
+
+        _construction = _entitySystem.GetEntitySystem<RBMKConstructionSystem>();
     }
 
     public override void Update(float frameTime)
@@ -40,7 +47,24 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
             return;
 
         _simulationTime += frameTime;
+
         ProcessArrivals();
+    }
+
+    public void SetDebugEnabled(bool enabled)
+    {
+        DebugEnabled = enabled;
+    }
+
+    public IEnumerable<KeyValuePair<(EntityUid Grid, Vector2i Position), RBMKNeutronCellState>>
+        GetCellStates()
+    {
+        return _cellStates;
+    }
+
+    public IEnumerable<RBMKNeutronPacket> GetPacketsInFlight()
+    {
+        return _packets.UnorderedItems.Select(entry => entry.Element);
     }
 
     public RBMKNeutronCellState GetCellState(
@@ -64,13 +88,20 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
         RBMKNeutronGroup group,
         double amount)
     {
-        if (amount <= 0.0)
+        if (amount <= 0.0 ||
+            double.IsNaN(amount) ||
+            double.IsInfinity(amount))
             return false;
 
         if (!TryFindPhysicalCell(gridUid, position))
             return false;
 
         GetCellState(gridUid, position).AddNeutrons(group, amount);
+
+        DebugLog(
+            $"Injected {amount:F6} {group} neutrons into " +
+            $"Grid={gridUid}, Cell={position}");
+
         return true;
     }
 
@@ -82,9 +113,15 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
         double amount,
         double travelTime)
     {
-        if (amount <= 0.0 || travelTime <= 0.0 ||
-            double.IsNaN(travelTime) || double.IsInfinity(travelTime))
+        if (!double.IsFinite(amount) ||
+            !double.IsFinite(travelTime) ||
+            amount <= 0.0 ||
+            travelTime <= 0.0 ||
+            !Enum.IsDefined(direction) ||
+            !Enum.IsDefined(group))
+        {
             return false;
+        }
 
         if (!TryFindPhysicalCell(gridUid, source))
             return false;
@@ -95,13 +132,22 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
         if (taken <= 0.0)
             return false;
 
+        var destination = source + direction.ToOffset();
+
         SchedulePacket(
             gridUid,
-            source + direction.ToOffset(),
+            destination,
             direction,
             group,
             taken,
-            travelTime);
+            travelTime,
+            _simulationTime);
+
+        DebugLog(
+            $"Sent {taken:F6} {group} neutrons: Grid={gridUid}, " +
+            $"Source={source}, Destination={destination}, " +
+            $"Direction={direction}, TravelTime={travelTime:F6}, " +
+            $"ArrivalTime={_simulationTime + travelTime:F6}");
 
         return true;
     }
@@ -112,9 +158,10 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
         RBMKNeutronDirection direction,
         RBMKNeutronGroup group,
         double amount,
-        double travelTime)
+        double travelTime,
+        double departureTime)
     {
-        var arrivalTime = _simulationTime + travelTime;
+        var arrivalTime = departureTime + travelTime;
 
         var packet = new RBMKNeutronPacket(
             gridUid,
@@ -135,11 +182,12 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
         {
             var packet = _packets.Dequeue();
 
-            if (!packet.GridUid.IsValid())
-            {
-                AddLeakage(packet.Group, packet.Amount);
-                continue;
-            }
+            DebugLog(
+                $"Packet arrived: Grid={packet.GridUid}, " +
+                $"Destination={packet.Destination}, " +
+                $"Direction={packet.Direction}, Group={packet.Group}, " +
+                $"Amount={packet.Amount:F6}, " +
+                $"ArrivalTime={packet.ArrivalTime:F6}");
 
             if (TryFindPhysicalCell(
                     packet.GridUid,
@@ -155,13 +203,23 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
 
             if (IsVacuumCell(packet.GridUid, packet.Destination))
             {
+                var nextPosition =
+                    packet.Destination + packet.Direction.ToOffset();
+
+                DebugLog(
+                    $"Vacuum transit: Grid={packet.GridUid}, " +
+                    $"Cell={packet.Destination}, " +
+                    $"Next={nextPosition}, Direction={packet.Direction}, " +
+                    $"Group={packet.Group}, Amount={packet.Amount:F6}");
+
                 SchedulePacket(
                     packet.GridUid,
-                    packet.Destination + packet.Direction.ToOffset(),
+                    nextPosition,
                     packet.Direction,
                     packet.Group,
                     packet.Amount,
-                    packet.TravelTime);
+                    packet.TravelTime,
+                    packet.ArrivalTime);
 
                 continue;
             }
@@ -201,5 +259,17 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
         double amount)
     {
         _leakage[group] += amount;
+
+        DebugLog(
+            $"Neutron leakage: Group={group}, " +
+            $"Amount={amount:F6}, TotalLeakage={_leakage[group]:F6}");
+    }
+
+    private void DebugLog(string message)
+    {
+        if (!DebugEnabled)
+            return;
+
+        Log.Info($"[RBMK Neutrons] {message}");
     }
 }
