@@ -2,12 +2,13 @@ using System.Linq;
 
 namespace Content.Server.DeadSpace.RBMK;
 
-public sealed class RBMKNeutronTransportSystem : EntitySystem
+public sealed partial class RBMKNeutronTransportSystem : EntitySystem
 {
     private readonly PriorityQueue<RBMKNeutronPacket, double> _packets = new();
 
-    private readonly Dictionary<(EntityUid Grid, Vector2i Position), RBMKNeutronCellState>
-        _cellStates = new();
+    private readonly Dictionary<(EntityUid Grid, Vector2i Position), RBMKNeutronCellState> _cellStates = new();
+
+    private readonly Dictionary<(EntityUid Grid, Vector2i Position), EntityUid> _cellStateOwners = new();
 
     private readonly Dictionary<RBMKNeutronGroup, double> _leakage = new()
     {
@@ -48,6 +49,7 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
 
         _simulationTime += frameTime;
 
+        ReconcileCellStates();
         ProcessArrivals();
     }
 
@@ -71,13 +73,21 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
         EntityUid gridUid,
         Vector2i position)
     {
+        if (!TryFindPhysicalCell(gridUid, position, out var cellUid))
+            return new RBMKNeutronCellState();
+
         var key = (gridUid, position);
 
-        if (!_cellStates.TryGetValue(key, out var state))
+        if (_cellStates.TryGetValue(key, out var state) &&
+            _cellStateOwners.TryGetValue(key, out var owner) &&
+            owner == cellUid)
         {
-            state = new RBMKNeutronCellState();
-            _cellStates.Add(key, state);
+            return state;
         }
+
+        state = new RBMKNeutronCellState();
+        _cellStates[key] = state;
+        _cellStateOwners[key] = cellUid;
 
         return state;
     }
@@ -101,7 +111,7 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
             double.IsInfinity(amount))
             return false;
 
-        if (!TryFindPhysicalCell(gridUid, position))
+        if (!TryFindPhysicalCell(gridUid, position, out _))
             return false;
 
         GetCellState(gridUid, position).AddNeutrons(group, amount);
@@ -131,7 +141,7 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
             return false;
         }
 
-        if (!TryFindPhysicalCell(gridUid, source))
+        if (!TryFindPhysicalCell(gridUid, source, out _))
             return false;
 
         var state = GetCellState(gridUid, source);
@@ -199,7 +209,8 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
 
             if (TryFindPhysicalCell(
                     packet.GridUid,
-                    packet.Destination))
+                    packet.Destination,
+                    out _))
             {
                 GetCellState(
                     packet.GridUid,
@@ -241,15 +252,56 @@ public sealed class RBMKNeutronTransportSystem : EntitySystem
 
     private bool TryFindPhysicalCell(
         EntityUid gridUid,
-        Vector2i position)
+        Vector2i position,
+        out EntityUid cellUid)
     {
         foreach (var reactor in _construction.GetReactors(gridUid))
         {
-            if (reactor.CellsByPosition.ContainsKey(position))
-                return true;
+            if (!reactor.CellsByPosition.TryGetValue(position, out cellUid))
+                continue;
+
+            return true;
         }
 
+        cellUid = default;
         return false;
+    }
+
+    private void ReconcileCellStates()
+    {
+        var currentCells = new Dictionary<
+            (EntityUid Grid, Vector2i Position),
+            EntityUid>();
+
+        foreach (var reactor in _construction.GetAllReactors())
+        {
+            foreach (var (position, cellUid) in reactor.CellsByPosition)
+            {
+                currentCells[(reactor.GridUid, position)] = cellUid;
+            }
+        }
+
+        var statesByCell = new Dictionary<EntityUid, RBMKNeutronCellState>();
+
+        foreach (var (key, state) in _cellStates)
+        {
+            if (!_cellStateOwners.TryGetValue(key, out var owner))
+                continue;
+
+            statesByCell[owner] = state;
+        }
+
+        _cellStates.Clear();
+        _cellStateOwners.Clear();
+
+        foreach (var (key, cellUid) in currentCells)
+        {
+            if (!statesByCell.TryGetValue(cellUid, out var state))
+                continue;
+
+            _cellStates[key] = state;
+            _cellStateOwners[key] = cellUid;
+        }
     }
 
     private bool IsVacuumCell(
