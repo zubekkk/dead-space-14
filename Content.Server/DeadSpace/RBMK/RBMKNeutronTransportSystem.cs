@@ -1,14 +1,19 @@
 using System.Linq;
+using Content.Shared.DeadSpace.RBMK;
 
 namespace Content.Server.DeadSpace.RBMK;
 
 public sealed partial class RBMKNeutronTransportSystem : EntitySystem
 {
+    private const double SimulationStep = 0.1;
+
     private readonly PriorityQueue<RBMKNeutronPacket, double> _packets = new();
 
-    private readonly Dictionary<(EntityUid Grid, Vector2i Position), RBMKNeutronCellState> _cellStates = new();
+    private readonly Dictionary<(EntityUid Grid, Vector2i Position), RBMKNeutronCellState>
+        _cellStates = new();
 
-    private readonly Dictionary<(EntityUid Grid, Vector2i Position), EntityUid> _cellStateOwners = new();
+    private readonly Dictionary<(EntityUid Grid, Vector2i Position), EntityUid>
+        _cellStateOwners = new();
 
     private readonly Dictionary<RBMKNeutronGroup, double> _leakage = new()
     {
@@ -17,9 +22,12 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
     };
 
     private double _simulationTime;
+    private double _accumulator;
 
     [Dependency] private IEntitySystemManager _entitySystem = default!;
+
     private RBMKConstructionSystem _construction = default!;
+    private RBMKNeutronInteractionSystem _interaction = default!;
 
     public double SimulationTime => _simulationTime;
 
@@ -38,6 +46,7 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
         base.Initialize();
 
         _construction = _entitySystem.GetEntitySystem<RBMKConstructionSystem>();
+        _interaction = _entitySystem.GetEntitySystem<RBMKNeutronInteractionSystem>();
     }
 
     public override void Update(float frameTime)
@@ -47,10 +56,21 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
         if (frameTime <= 0f)
             return;
 
-        _simulationTime += frameTime;
+        _accumulator += frameTime;
 
-        ReconcileCellStates();
-        ProcessArrivals();
+        while (_accumulator >= SimulationStep)
+        {
+            _simulationTime += SimulationStep;
+
+            ReconcileCellStates();
+            ProcessArrivals();
+
+            _interaction.ProcessStep(_cellStates, SimulationStep);
+
+            DispatchNeutrons();
+
+            _accumulator -= SimulationStep;
+        }
     }
 
     public void SetDebugEnabled(bool enabled)
@@ -106,9 +126,7 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
         RBMKNeutronGroup group,
         double amount)
     {
-        if (amount <= 0.0 ||
-            double.IsNaN(amount) ||
-            double.IsInfinity(amount))
+        if (!double.IsFinite(amount) || amount <= 0.0)
             return false;
 
         if (!TryFindPhysicalCell(gridUid, position, out _))
@@ -145,7 +163,7 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
             return false;
 
         var state = GetCellState(gridUid, source);
-        var taken = state.TakeNeutrons(group, amount);
+        var taken = state.TakeNeutrons(group, direction, amount);
 
         if (taken <= 0.0)
             return false;
@@ -168,6 +186,97 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
             $"ArrivalTime={_simulationTime + travelTime:F6}");
 
         return true;
+    }
+
+    private void DispatchNeutrons()
+    {
+        foreach (var (key, state) in _cellStates)
+        {
+            if (!TryFindPhysicalCell(key.Grid, key.Position, out var cellUid))
+                continue;
+
+            if (!TryComp(cellUid, out RBMKNeutronPropertiesComponent? properties))
+                continue;
+
+            DispatchDirection(
+                key.Grid, key.Position, state,
+                RBMKNeutronGroup.Fast, RBMKNeutronDirection.North,
+                state.FastNorth, properties.FastTravelTime);
+
+            DispatchDirection(
+                key.Grid, key.Position, state,
+                RBMKNeutronGroup.Fast, RBMKNeutronDirection.South,
+                state.FastSouth, properties.FastTravelTime);
+
+            DispatchDirection(
+                key.Grid, key.Position, state,
+                RBMKNeutronGroup.Fast, RBMKNeutronDirection.East,
+                state.FastEast, properties.FastTravelTime);
+
+            DispatchDirection(
+                key.Grid, key.Position, state,
+                RBMKNeutronGroup.Fast, RBMKNeutronDirection.West,
+                state.FastWest, properties.FastTravelTime);
+
+            DispatchDirection(
+                key.Grid, key.Position, state,
+                RBMKNeutronGroup.Thermal, RBMKNeutronDirection.North,
+                state.ThermalNorth, properties.ThermalTravelTime);
+
+            DispatchDirection(
+                key.Grid, key.Position, state,
+                RBMKNeutronGroup.Thermal, RBMKNeutronDirection.South,
+                state.ThermalSouth, properties.ThermalTravelTime);
+
+            DispatchDirection(
+                key.Grid, key.Position, state,
+                RBMKNeutronGroup.Thermal, RBMKNeutronDirection.East,
+                state.ThermalEast, properties.ThermalTravelTime);
+
+            DispatchDirection(
+                key.Grid, key.Position, state,
+                RBMKNeutronGroup.Thermal, RBMKNeutronDirection.West,
+                state.ThermalWest, properties.ThermalTravelTime);
+        }
+    }
+
+    private void DispatchDirection(
+        EntityUid gridUid,
+        Vector2i source,
+        RBMKNeutronCellState state,
+        RBMKNeutronGroup group,
+        RBMKNeutronDirection direction,
+        double amount,
+        double travelTime)
+    {
+        if (!double.IsFinite(amount) ||
+            amount <= 0.0 ||
+            !double.IsFinite(travelTime) ||
+            travelTime <= 0.0)
+        {
+            return;
+        }
+
+        var taken = state.TakeNeutrons(group, direction, amount);
+
+        if (taken <= 0.0)
+            return;
+
+        var destination = source + direction.ToOffset();
+
+        SchedulePacket(
+            gridUid,
+            destination,
+            direction,
+            group,
+            taken,
+            travelTime,
+            _simulationTime);
+
+        DebugLog(
+            $"Dispatched {taken:F6} {group}: Grid={gridUid}, " +
+            $"Source={source}, Destination={destination}, " +
+            $"Direction={direction}, ArrivalTime={_simulationTime + travelTime:F6}");
     }
 
     private void SchedulePacket(
@@ -228,12 +337,6 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
                 var nextPosition =
                     packet.Destination + packet.Direction.ToOffset();
 
-                DebugLog(
-                    $"Vacuum transit: Grid={packet.GridUid}, " +
-                    $"Cell={packet.Destination}, " +
-                    $"Next={nextPosition}, Direction={packet.Direction}, " +
-                    $"Group={packet.Group}, Amount={packet.Amount:F6}");
-
                 SchedulePacket(
                     packet.GridUid,
                     nextPosition,
@@ -242,6 +345,11 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
                     packet.Amount,
                     packet.TravelTime,
                     packet.ArrivalTime);
+
+                DebugLog(
+                    $"Vacuum transit: Grid={packet.GridUid}, " +
+                    $"Cell={packet.Destination}, Next={nextPosition}, " +
+                    $"Group={packet.Group}, Amount={packet.Amount:F6}");
 
                 continue;
             }

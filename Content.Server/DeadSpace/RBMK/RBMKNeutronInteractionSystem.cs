@@ -1,20 +1,14 @@
-
 using Content.Shared.DeadSpace.RBMK;
 
 namespace Content.Server.DeadSpace.RBMK;
 
-public sealed class RBMKNeutronInteractionSystem : EntitySystem
+public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
 {
-    private const double SimulationStep = 0.1;
-
     [Dependency] private IEntitySystemManager _entitySystem = default!;
 
     private RBMKConstructionSystem _construction = default!;
-    private RBMKNeutronTransportSystem _transport = default!;
 
     private readonly List<PendingNeutrons> _pending = new();
-
-    private double _accumulator;
 
     public double FastAbsorbed { get; private set; }
 
@@ -27,30 +21,15 @@ public sealed class RBMKNeutronInteractionSystem : EntitySystem
         base.Initialize();
 
         _construction = _entitySystem.GetEntitySystem<RBMKConstructionSystem>();
-        _transport = _entitySystem.GetEntitySystem<RBMKNeutronTransportSystem>();
     }
 
-    public override void Update(float frameTime)
-    {
-        base.Update(frameTime);
-
-        if (frameTime <= 0f)
-            return;
-
-        _accumulator += frameTime;
-
-        while (_accumulator >= SimulationStep)
-        {
-            ProcessStep(SimulationStep);
-            _accumulator -= SimulationStep;
-        }
-    }
-
-    private void ProcessStep(double deltaTime)
+    public void ProcessStep(
+        IEnumerable<KeyValuePair<(EntityUid Grid, Vector2i Position), RBMKNeutronCellState>> cellStates,
+        double deltaTime)
     {
         _pending.Clear();
 
-        foreach (var entry in _transport.GetCellStates())
+        foreach (var entry in cellStates)
         {
             var gridUid = entry.Key.Grid;
             var position = entry.Key.Position;
@@ -89,45 +68,17 @@ public sealed class RBMKNeutronInteractionSystem : EntitySystem
         if (!double.IsFinite(totalRate) || totalRate <= 0.0)
             return;
 
-        ProcessFastDirection(
-            state,
-            RBMKNeutronDirection.North,
-            state.FastNorth,
-            scatteringRate,
-            downscatterRate,
-            absorptionRate,
-            totalRate,
-            deltaTime);
+        ProcessFastDirection(state, RBMKNeutronDirection.North, state.FastNorth,
+            scatteringRate, downscatterRate, absorptionRate, totalRate, deltaTime);
 
-        ProcessFastDirection(
-            state,
-            RBMKNeutronDirection.South,
-            state.FastSouth,
-            scatteringRate,
-            downscatterRate,
-            absorptionRate,
-            totalRate,
-            deltaTime);
+        ProcessFastDirection(state, RBMKNeutronDirection.South, state.FastSouth,
+            scatteringRate, downscatterRate, absorptionRate, totalRate, deltaTime);
 
-        ProcessFastDirection(
-            state,
-            RBMKNeutronDirection.East,
-            state.FastEast,
-            scatteringRate,
-            downscatterRate,
-            absorptionRate,
-            totalRate,
-            deltaTime);
+        ProcessFastDirection(state, RBMKNeutronDirection.East, state.FastEast,
+            scatteringRate, downscatterRate, absorptionRate, totalRate, deltaTime);
 
-        ProcessFastDirection(
-            state,
-            RBMKNeutronDirection.West,
-            state.FastWest,
-            scatteringRate,
-            downscatterRate,
-            absorptionRate,
-            totalRate,
-            deltaTime);
+        ProcessFastDirection(state, RBMKNeutronDirection.West, state.FastWest,
+            scatteringRate, downscatterRate, absorptionRate, totalRate, deltaTime);
     }
 
     private void ProcessFastDirection(
@@ -161,15 +112,8 @@ public sealed class RBMKNeutronInteractionSystem : EntitySystem
         var downscattered = taken * downscatterRate / totalRate;
         var absorbed = taken - scattered - downscattered;
 
-        AddIsotropic(
-            state,
-            RBMKNeutronGroup.Fast,
-            scattered);
-
-        AddIsotropic(
-            state,
-            RBMKNeutronGroup.Thermal,
-            downscattered);
+        AddIsotropic(state, RBMKNeutronGroup.Fast, scattered);
+        AddIsotropic(state, RBMKNeutronGroup.Thermal, downscattered);
 
         FastAbsorbed += absorbed;
     }
@@ -187,41 +131,17 @@ public sealed class RBMKNeutronInteractionSystem : EntitySystem
         if (!double.IsFinite(totalRate) || totalRate <= 0.0)
             return;
 
-        ProcessThermalDirection(
-            state,
-            RBMKNeutronDirection.North,
-            state.ThermalNorth,
-            scatteringRate,
-            absorptionRate,
-            totalRate,
-            deltaTime);
+        ProcessThermalDirection(state, RBMKNeutronDirection.North, state.ThermalNorth,
+            scatteringRate, absorptionRate, totalRate, deltaTime);
 
-        ProcessThermalDirection(
-            state,
-            RBMKNeutronDirection.South,
-            state.ThermalSouth,
-            scatteringRate,
-            absorptionRate,
-            totalRate,
-            deltaTime);
+        ProcessThermalDirection(state, RBMKNeutronDirection.South, state.ThermalSouth,
+            scatteringRate, absorptionRate, totalRate, deltaTime);
 
-        ProcessThermalDirection(
-            state,
-            RBMKNeutronDirection.East,
-            state.ThermalEast,
-            scatteringRate,
-            absorptionRate,
-            totalRate,
-            deltaTime);
+        ProcessThermalDirection(state, RBMKNeutronDirection.East, state.ThermalEast,
+            scatteringRate, absorptionRate, totalRate, deltaTime);
 
-        ProcessThermalDirection(
-            state,
-            RBMKNeutronDirection.West,
-            state.ThermalWest,
-            scatteringRate,
-            absorptionRate,
-            totalRate,
-            deltaTime);
+        ProcessThermalDirection(state, RBMKNeutronDirection.West, state.ThermalWest,
+            scatteringRate, absorptionRate, totalRate, deltaTime);
     }
 
     private void ProcessThermalDirection(
@@ -253,10 +173,7 @@ public sealed class RBMKNeutronInteractionSystem : EntitySystem
         var scattered = taken * scatteringRate / totalRate;
         var absorbed = taken - scattered;
 
-        AddIsotropic(
-            state,
-            RBMKNeutronGroup.Thermal,
-            scattered);
+        AddIsotropic(state, RBMKNeutronGroup.Thermal, scattered);
 
         ThermalAbsorbed += absorbed;
     }
@@ -272,28 +189,16 @@ public sealed class RBMKNeutronInteractionSystem : EntitySystem
         var portion = amount / 4.0;
 
         _pending.Add(new PendingNeutrons(
-            state,
-            group,
-            RBMKNeutronDirection.North,
-            portion));
+            state, group, RBMKNeutronDirection.North, portion));
 
         _pending.Add(new PendingNeutrons(
-            state,
-            group,
-            RBMKNeutronDirection.South,
-            portion));
+            state, group, RBMKNeutronDirection.South, portion));
 
         _pending.Add(new PendingNeutrons(
-            state,
-            group,
-            RBMKNeutronDirection.East,
-            portion));
+            state, group, RBMKNeutronDirection.East, portion));
 
         _pending.Add(new PendingNeutrons(
-            state,
-            group,
-            RBMKNeutronDirection.West,
-            portion));
+            state, group, RBMKNeutronDirection.West, portion));
     }
 
     private bool TryFindPhysicalCell(
