@@ -4,25 +4,25 @@ namespace Content.Shared.DeadSpace.RBMK;
 public sealed partial class RBMKFuelRodComponent : Component
 {
     [DataField]
-    public float U235;
+    public double U235;
 
     [DataField]
-    public float U238;
+    public double U238;
 
     [DataField]
-    public float U239;
+    public double U239;
 
     [DataField]
-    public float Np239;
+    public double Np239;
 
     [DataField]
-    public float Pu239;
+    public double Pu239;
 
     [DataField]
-    public float FissionProducts;
+    public double FissionProducts;
 
     [DataField]
-    public float Burnup;
+    public double Burnup;
 
     [DataField]
     public float Temperature = 293.15f;

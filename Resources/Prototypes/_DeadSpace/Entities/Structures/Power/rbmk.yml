@@ -130,6 +130,35 @@
   - type: Item
     size: Large
   - type: RBMKFuelRod
+    u235: 0.024
+    u238: 0.976
+    u239: 0
+    np239: 0
+    pu239: 0
+    fissionProducts: 0
+    burnup: 0
+    temperature: 293.15
+
+- type: entity
+  id: RBMKFuelRod1
+  parent: BaseItem
+  name: RBMK fuel rod 2
+  description: A replaceable nuclear fuel rod for an RBMK reactor.
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_1
+  - type: Item
+    size: Large
+  - type: RBMKFuelRod
+    u235: 0
+    u238: 0
+    u239: 1
+    np239: 0
+    pu239: 0
+    fissionProducts: 0
+    burnup: 0
+    temperature: 293.15
 
 - type: entity
   id: RBMKControlRod
