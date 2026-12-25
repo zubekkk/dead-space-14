@@ -211,3 +211,42 @@
     interfaces:
       enum.RBMKControlPanelUiKey.Key:
         type: RBMKControlPanelBoundUserInterface
+
+- type: entity
+  id: RBMKNeutronSourceChannel
+  parent: BaseMachine
+  name: RBMK neutron source channel
+  description: A channel designed to hold a neutron source.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_0
+  - type: RBMKCell
+    cellType: NeutronSourceChannel
+  - type: ContainerContainer
+    containers:
+      neutron_source: !type:ContainerSlot {}
+  - type: ItemSlots
+    slots:
+      neutron_source:
+        name: rbmk-neutron-source-channel-slot-name
+        whitelist:
+          components:
+          - RBMKNeutronSource
+  - type: RBMKNeutronProperties
+
+- type: entity
+  id: RBMKNeutronSource
+  parent: BaseItem
+  name: RBMK neutron source
+  description: A device that emits neutrons to initiate a nuclear chain reaction.
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/parts.rsi
+    state: box_1
+  - type: Item
+    size: Large
+  - type: RBMKNeutronSource
+    neutronsPerSecond: 10.0

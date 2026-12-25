@@ -1,4 +1,3 @@
-
 using Content.Shared.DeadSpace.RBMK;
 
 namespace Content.Server.DeadSpace.RBMK;
@@ -30,9 +29,15 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
         ThermalAbsorbed = 0.0;
 
         var controlRods = new Dictionary<EntityUid, RBMKControlRodComponent>();
+        var fuelRods = new Dictionary<EntityUid, RBMKFuelRodComponent>();
+        var neutronSources = new Dictionary<EntityUid, RBMKNeutronSourceComponent>();
 
         var rodQuery = EntityQueryEnumerator<
             RBMKControlRodComponent,
+            TransformComponent>();
+
+        var sourceQuery = EntityQueryEnumerator<
+            RBMKNeutronSourceComponent,
             TransformComponent>();
 
         while (rodQuery.MoveNext(out var rodUid, out var rod, out var transform))
@@ -40,10 +45,36 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
             controlRods[transform.ParentUid] = rod;
         }
 
+        var fuelQuery = EntityQueryEnumerator<
+            RBMKFuelRodComponent,
+            TransformComponent>();
+
+        while (fuelQuery.MoveNext(out var fuelUid, out var fuel, out var transform))
+        {
+            fuelRods[transform.ParentUid] = fuel;
+        }
+
+        while (sourceQuery.MoveNext(out var sourceUid, out var source, out var sourceTransform))
+        {
+            neutronSources[sourceTransform.ParentUid] = source;
+        }
+
         foreach (var (key, state) in cellStates)
         {
             if (!TryGetCell(key.Grid, key.Position, out var cellUid))
                 continue;
+
+            if (neutronSources.TryGetValue(cellUid, out var neutronSource))
+            {
+                var generation = neutronSource.NeutronsPerSecond * deltaTime;
+
+                if (double.IsFinite(generation) && generation > 0.0)
+                {
+                    state.AddNeutrons(
+                        RBMKNeutronGroup.Fast,
+                        generation);
+                }
+            }
 
             if (TryComp<RBMKControlRodCellComponent>(cellUid, out var channel) &&
                 controlRods.TryGetValue(cellUid, out var controlRod))
@@ -67,12 +98,105 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
                     thermalAbsorption);
             }
 
+            if (fuelRods.TryGetValue(cellUid, out var fuel))
+            {
+                ProcessFuel(state, fuel);
+            }
+
             if (!TryComp(cellUid, out RBMKNeutronPropertiesComponent? properties))
                 continue;
 
             ProcessFastNeutrons(state, properties);
             ProcessThermalNeutrons(state, properties);
         }
+    }
+
+    private void ProcessFuel(
+        RBMKNeutronCellState state,
+        RBMKFuelRodComponent fuel)
+    {
+        var absorption = GetCoefficient(fuel.ThermalNeutronAbsorption);
+        var consumptionPerFission = fuel.FuelConsumptionPerFission;
+        var neutronsPerFission = fuel.NeutronsPerFission;
+
+        if (absorption <= 0.0 ||
+            !double.IsFinite(consumptionPerFission) ||
+            consumptionPerFission <= 0.0 ||
+            !double.IsFinite(neutronsPerFission) ||
+            neutronsPerFission <= 0.0)
+            return;
+
+        var fissileFuel = GetFissileFuel(fuel);
+
+        if (fissileFuel <= 0.0)
+            return;
+
+        var remainingFissions = fissileFuel / consumptionPerFission;
+
+        foreach (var direction in Directions)
+        {
+            if (remainingFissions <= 0.0)
+                break;
+
+            var available = GetAmount(
+                state,
+                RBMKNeutronGroup.Thermal,
+                direction);
+
+            var potentialAbsorption = available * absorption;
+            var absorbed = Math.Min(potentialAbsorption, remainingFissions);
+
+            if (absorbed <= 0.0)
+                continue;
+
+            var actualAbsorbed = state.TakeNeutrons(
+                RBMKNeutronGroup.Thermal,
+                direction,
+                absorbed);
+
+            if (actualAbsorbed <= 0.0)
+                continue;
+
+            var consumedFuel = actualAbsorbed * consumptionPerFission;
+
+            ConsumeFissileFuel(fuel, consumedFuel);
+
+            fuel.FissionProducts += consumedFuel;
+            fuel.Burnup += consumedFuel;
+
+            remainingFissions -= actualAbsorbed;
+            ThermalAbsorbed += actualAbsorbed;
+
+            state.AddNeutrons(
+                RBMKNeutronGroup.Fast,
+                actualAbsorbed * neutronsPerFission);
+        }
+    }
+
+    private static double GetFissileFuel(RBMKFuelRodComponent fuel)
+    {
+        return Math.Max(0.0, fuel.U235) +
+               Math.Max(0.0, fuel.Pu239);
+    }
+
+    private static void ConsumeFissileFuel(
+        RBMKFuelRodComponent fuel,
+        double amount)
+    {
+        var u235 = Math.Max(0.0, fuel.U235);
+        var pu239 = Math.Max(0.0, fuel.Pu239);
+        var total = u235 + pu239;
+
+        if (total <= 0.0 || amount <= 0.0)
+            return;
+
+        amount = Math.Min(amount, total);
+
+        var u235Share = u235 / total;
+        var pu239Share = pu239 / total;
+
+        fuel.U235 = Math.Max(0.0, fuel.U235 - amount * u235Share);
+        fuel.Pu239 = Math.Max(0.0, fuel.Pu239 - amount * pu239Share);
     }
 
     private void ProcessFastNeutrons(

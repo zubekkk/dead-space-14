@@ -26,4 +26,13 @@ public sealed partial class RBMKFuelRodComponent : Component
 
     [DataField]
     public float Temperature = 293.15f;
+
+    [DataField]
+    public double ThermalNeutronAbsorption = 0.8;
+
+    [DataField]
+    public double FuelConsumptionPerFission = 0.000001;
+
+    [DataField]
+    public double NeutronsPerFission = 2.5;
 }

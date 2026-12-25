@@ -10,6 +10,7 @@ public enum RBMKCellType : byte
     NeutronAbsorber,
     ControlRodChannel,
     SteamChannel,
+    NeutronSourceChannel,
 }
 
 [RegisterComponent]
