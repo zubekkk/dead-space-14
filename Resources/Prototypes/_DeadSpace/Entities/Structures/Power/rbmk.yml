@@ -11,6 +11,7 @@
     state: box_0
   - type: RBMKCell
     cellType: Structure
+  - type: RBMKNeutronProperties
 
 - type: entity
   id: RBMKFuelChannel
@@ -35,6 +36,7 @@
         whitelist:
           components:
           - RBMKFuelRod
+  - type: RBMKNeutronProperties
 
 - type: entity
   id: RBMKGraphiteModerator
@@ -49,6 +51,7 @@
     state: box_0
   - type: RBMKCell
     cellType: Graphite
+  - type: RBMKNeutronProperties
 
 - type: entity
   id: RBMKNeutronReflector
@@ -63,6 +66,7 @@
     state: box_0
   - type: RBMKCell
     cellType: Reflector
+  - type: RBMKNeutronProperties
 
 - type: entity
   id: RBMKNeutronAbsorber
@@ -77,6 +81,7 @@
     state: box_0
   - type: RBMKCell
     cellType: NeutronAbsorber
+  - type: RBMKNeutronProperties
 
 - type: entity
   id: RBMKControlRodChannel
@@ -103,6 +108,7 @@
         whitelist:
           components:
           - RBMKControlRod
+  - type: RBMKNeutronProperties
 
 - type: entity
   id: RBMKSteamChannel
@@ -117,6 +123,7 @@
     state: box_0
   - type: RBMKCell
     cellType: SteamChannel
+  - type: RBMKNeutronProperties
 
 - type: entity
   id: RBMKFuelRod
