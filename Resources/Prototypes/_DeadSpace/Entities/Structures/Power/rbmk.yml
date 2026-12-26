@@ -12,6 +12,10 @@
   - type: RBMKCell
     cellType: Structure
   - type: RBMKNeutronProperties
+  - type: RBMKThermal
+    temperature: 293.15
+    heatCapacity: 20000
+    thermalConductivity: 150
 
 - type: entity
   id: RBMKFuelChannel
@@ -37,6 +41,10 @@
           components:
           - RBMKFuelRod
   - type: RBMKNeutronProperties
+  - type: RBMKThermal
+    temperature: 293.15
+    heatCapacity: 15000
+    thermalConductivity: 120
 
 - type: entity
   id: RBMKGraphiteModerator
@@ -57,6 +65,10 @@
     fastAbsorption: 0.005
     thermalScattering: 0.10
     thermalAbsorption: 0.005
+  - type: RBMKThermal
+    temperature: 293.15
+    heatCapacity: 18000
+    thermalConductivity: 180
 
 - type: entity
   id: RBMKNeutronReflector
@@ -76,6 +88,10 @@
     fastAbsorption: 0.005
     thermalScattering: 0.65
     thermalAbsorption: 0.005
+  - type: RBMKThermal
+    temperature: 293.15
+    heatCapacity: 16000
+    thermalConductivity: 120
 
 - type: entity
   id: RBMKNeutronAbsorber
@@ -93,6 +109,10 @@
   - type: RBMKNeutronProperties
     fastAbsorption: 0.80
     thermalAbsorption: 0.95
+  - type: RBMKThermal
+    temperature: 293.15
+    heatCapacity: 16000
+    thermalConductivity: 90
 
 - type: entity
   id: RBMKControlRodChannel
@@ -120,6 +140,10 @@
           components:
           - RBMKControlRod
   - type: RBMKNeutronProperties
+  - type: RBMKThermal
+    temperature: 293.15
+    heatCapacity: 15000
+    thermalConductivity: 110
 
 - type: entity
   id: RBMKSteamChannel
@@ -135,6 +159,26 @@
   - type: RBMKCell
     cellType: SteamChannel
   - type: RBMKNeutronProperties
+  - type: RBMKThermal
+    temperature: 293.15
+    heatCapacity: 12000
+    thermalConductivity: 140
+  - type: AtmosDevice
+  - type: NodeContainer
+    nodes:
+      pipe:
+        !type:PipeNode
+        nodeGroupID: Pipe
+        pipeDirection: Fourway
+        volume: 100
+  - type: RBMKSteamChannel
+    inletName: pipe
+    heatTransferCoefficient: 250
+    initialMixture:
+      volume: 100
+      moles:
+        WaterVapor: 50
+      temperature: 293.15
 
 - type: entity
   id: RBMKFuelRod
@@ -236,6 +280,10 @@
           components:
           - RBMKNeutronSource
   - type: RBMKNeutronProperties
+  - type: RBMKThermal
+    temperature: 293.15
+    heatCapacity: 15000
+    thermalConductivity: 110
 
 - type: entity
   id: RBMKNeutronSource

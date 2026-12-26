@@ -28,6 +28,7 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
 
     private RBMKConstructionSystem _construction = default!;
     private RBMKNeutronInteractionSystem _interaction = default!;
+    private RBMKThermalSystem _thermal = default!;
 
     public double SimulationTime => _simulationTime;
 
@@ -47,6 +48,7 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
 
         _construction = _entitySystem.GetEntitySystem<RBMKConstructionSystem>();
         _interaction = _entitySystem.GetEntitySystem<RBMKNeutronInteractionSystem>();
+        _thermal = _entitySystem.GetEntitySystem<RBMKThermalSystem>();
     }
 
     public override void Update(float frameTime)
@@ -66,6 +68,7 @@ public sealed partial class RBMKNeutronTransportSystem : EntitySystem
             ProcessArrivals();
 
             _interaction.ProcessStep(_cellStates, SimulationStep);
+            _thermal.ProcessStep(SimulationStep);
 
             DispatchNeutrons();
 

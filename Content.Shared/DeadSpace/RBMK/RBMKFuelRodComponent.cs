@@ -25,7 +25,13 @@ public sealed partial class RBMKFuelRodComponent : Component
     public double Burnup;
 
     [DataField]
-    public float Temperature = 293.15f;
+    public double Temperature = 293.15;
+
+    [DataField]
+    public double HeatCapacity = 5000.0;
+
+    [DataField]
+    public double ThermalConductivity = 50.0;
 
     [DataField]
     public double ThermalNeutronAbsorption = 0.8;

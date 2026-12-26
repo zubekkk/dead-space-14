@@ -8,11 +8,21 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
 
     private RBMKConstructionSystem _construction = default!;
 
+    public const double EnergyPerFission = 32000000.0;
+
+    private readonly Dictionary<EntityUid, double> _fissionsByFuel = new();
+
     public double FastAbsorbed { get; private set; }
 
     public double ThermalAbsorbed { get; private set; }
 
     public double TotalAbsorbed => FastAbsorbed + ThermalAbsorbed;
+
+    public double FissionCountThisStep { get; private set; }
+
+    public double FissionEnergyThisStep => FissionCountThisStep * EnergyPerFission;
+
+    public IReadOnlyDictionary<EntityUid, double> FissionsByFuelThisStep => _fissionsByFuel;
 
     public override void Initialize()
     {
@@ -27,9 +37,11 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
     {
         FastAbsorbed = 0.0;
         ThermalAbsorbed = 0.0;
+        FissionCountThisStep = 0.0;
+        _fissionsByFuel.Clear();
 
         var controlRods = new Dictionary<EntityUid, RBMKControlRodComponent>();
-        var fuelRods = new Dictionary<EntityUid, RBMKFuelRodComponent>();
+        var fuelRods = new Dictionary<EntityUid, (EntityUid Uid, RBMKFuelRodComponent Component)>();
         var neutronSources = new Dictionary<EntityUid, RBMKNeutronSourceComponent>();
 
         var rodQuery = EntityQueryEnumerator<
@@ -51,7 +63,7 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
 
         while (fuelQuery.MoveNext(out var fuelUid, out var fuel, out var transform))
         {
-            fuelRods[transform.ParentUid] = fuel;
+            fuelRods[transform.ParentUid] = (fuelUid, fuel);
         }
 
         while (sourceQuery.MoveNext(out var sourceUid, out var source, out var sourceTransform))
@@ -100,7 +112,7 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
 
             if (fuelRods.TryGetValue(cellUid, out var fuel))
             {
-                ProcessFuel(state, fuel);
+                ProcessFuel(state, fuel.Uid, fuel.Component);
             }
 
             if (!TryComp(cellUid, out RBMKNeutronPropertiesComponent? properties))
@@ -113,6 +125,7 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
 
     private void ProcessFuel(
         RBMKNeutronCellState state,
+        EntityUid fuelUid,
         RBMKFuelRodComponent fuel)
     {
         var absorption = GetCoefficient(fuel.ThermalNeutronAbsorption);
@@ -132,6 +145,7 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
             return;
 
         var remainingFissions = fissileFuel / consumptionPerFission;
+        var fissions = 0.0;
 
         foreach (var direction in Directions)
         {
@@ -166,11 +180,18 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
 
             remainingFissions -= actualAbsorbed;
             ThermalAbsorbed += actualAbsorbed;
+            fissions += actualAbsorbed;
 
             state.AddNeutrons(
                 RBMKNeutronGroup.Fast,
                 actualAbsorbed * neutronsPerFission);
         }
+
+        if (fissions <= 0.0)
+            return;
+
+        FissionCountThisStep += fissions;
+        _fissionsByFuel[fuelUid] = _fissionsByFuel.GetValueOrDefault(fuelUid) + fissions;
     }
 
     private static double GetFissileFuel(RBMKFuelRodComponent fuel)
