@@ -69,7 +69,11 @@ public sealed partial class RBMKThermalSystem : EntitySystem
                 continue;
 
             var energy = fissions * RBMKNeutronInteractionSystem.EnergyPerFission;
-            fuel.Component.Temperature += energy / heatCapacity;
+            if (!double.IsFinite(energy) || energy <= 0.0)
+                continue;
+
+            var temperature = fuel.Component.Temperature + energy / heatCapacity;
+            fuel.Component.Temperature = double.IsFinite(temperature) ? Math.Max(0.0, temperature) : fuel.Component.Temperature;
         }
     }
 
@@ -172,6 +176,9 @@ public sealed partial class RBMKThermalSystem : EntitySystem
                 continue;
 
             var mixture = inlet.Air;
+            if (ReferenceEquals(mixture, GasMixture.SpaceGas))
+                continue;
+
             if (mixture.TotalMoles <= 0.0f)
                 continue;
 
@@ -215,12 +222,9 @@ public sealed partial class RBMKThermalSystem : EntitySystem
                 maxTemperature = temperature;
         }
 
-        var query = EntityQueryEnumerator<RBMKThermalComponent>();
-        while (query.MoveNext(out var uid, out var thermal))
+        var query = EntityQueryEnumerator<RBMKCellComponent, RBMKThermalComponent>();
+        while (query.MoveNext(out var uid, out var cell, out var thermal))
         {
-            if (!TryComp<RBMKCellComponent>(uid, out _))
-                continue;
-
             var heatCapacity = Math.Max(0.0, thermal.HeatCapacity);
             var temperature = Math.Max(0.0, thermal.Temperature);
             totalEnergy += heatCapacity * temperature;
@@ -228,6 +232,25 @@ public sealed partial class RBMKThermalSystem : EntitySystem
             count++;
             if (temperature > maxTemperature)
                 maxTemperature = temperature;
+
+            if (cell.CellType != RBMKCellType.SteamChannel)
+                continue;
+
+            if (!TryComp<RBMKSteamChannelComponent>(uid, out var steam))
+                continue;
+
+            if (!_nodeContainer.TryGetNode(uid, steam.InletName, out PipeNode? inlet))
+                continue;
+
+            var mixture = inlet.Air;
+            if (ReferenceEquals(mixture, GasMixture.SpaceGas) || mixture.TotalMoles <= 0f)
+                continue;
+
+            var gasHeatCapacity = _atmosphereSystem.GetHeatCapacity(mixture, true);
+            if (gasHeatCapacity <= 0f)
+                continue;
+
+            totalEnergy += _atmosphereSystem.GetThermalEnergy(mixture, gasHeatCapacity);
         }
 
         TotalThermalEnergy = totalEnergy;

@@ -8,7 +8,7 @@ public sealed partial class RBMKNeutronInteractionSystem : EntitySystem
 
     private RBMKConstructionSystem _construction = default!;
 
-    public const double EnergyPerFission = 32000000.0;
+    public const double EnergyPerFission = 20000.0;
 
     private readonly Dictionary<EntityUid, double> _fissionsByFuel = new();
 

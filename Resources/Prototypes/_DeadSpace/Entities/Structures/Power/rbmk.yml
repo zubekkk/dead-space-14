@@ -14,8 +14,8 @@
   - type: RBMKNeutronProperties
   - type: RBMKThermal
     temperature: 293.15
-    heatCapacity: 20000
-    thermalConductivity: 150
+    heatCapacity: 300000
+    thermalConductivity: 6000
 
 - type: entity
   id: RBMKFuelChannel
@@ -43,8 +43,8 @@
   - type: RBMKNeutronProperties
   - type: RBMKThermal
     temperature: 293.15
-    heatCapacity: 15000
-    thermalConductivity: 120
+    heatCapacity: 300000
+    thermalConductivity: 8000
 
 - type: entity
   id: RBMKGraphiteModerator
@@ -67,8 +67,8 @@
     thermalAbsorption: 0.005
   - type: RBMKThermal
     temperature: 293.15
-    heatCapacity: 18000
-    thermalConductivity: 180
+    heatCapacity: 400000
+    thermalConductivity: 10000
 
 - type: entity
   id: RBMKNeutronReflector
@@ -90,8 +90,8 @@
     thermalAbsorption: 0.005
   - type: RBMKThermal
     temperature: 293.15
-    heatCapacity: 16000
-    thermalConductivity: 120
+    heatCapacity: 300000
+    thermalConductivity: 6000
 
 - type: entity
   id: RBMKNeutronAbsorber
@@ -111,8 +111,8 @@
     thermalAbsorption: 0.95
   - type: RBMKThermal
     temperature: 293.15
-    heatCapacity: 16000
-    thermalConductivity: 90
+    heatCapacity: 300000
+    thermalConductivity: 6000
 
 - type: entity
   id: RBMKControlRodChannel
@@ -142,8 +142,8 @@
   - type: RBMKNeutronProperties
   - type: RBMKThermal
     temperature: 293.15
-    heatCapacity: 15000
-    thermalConductivity: 110
+    heatCapacity: 250000
+    thermalConductivity: 6000
 
 - type: entity
   id: RBMKSteamChannel
@@ -161,8 +161,8 @@
   - type: RBMKNeutronProperties
   - type: RBMKThermal
     temperature: 293.15
-    heatCapacity: 12000
-    thermalConductivity: 140
+    heatCapacity: 250000
+    thermalConductivity: 8000
   - type: AtmosDevice
   - type: NodeContainer
     nodes:
@@ -173,11 +173,11 @@
         volume: 100
   - type: RBMKSteamChannel
     inletName: pipe
-    heatTransferCoefficient: 250
+    heatTransferCoefficient: 300
     initialMixture:
       volume: 100
       moles:
-        WaterVapor: 50
+        WaterVapor: 5
       temperature: 293.15
 
 - type: entity
@@ -282,8 +282,8 @@
   - type: RBMKNeutronProperties
   - type: RBMKThermal
     temperature: 293.15
-    heatCapacity: 15000
-    thermalConductivity: 110
+    heatCapacity: 250000
+    thermalConductivity: 6000
 
 - type: entity
   id: RBMKNeutronSource

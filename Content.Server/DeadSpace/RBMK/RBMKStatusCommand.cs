@@ -1,5 +1,6 @@
 
 using Content.Server.Administration;
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.NodeContainer.EntitySystems;
 using Content.Server.NodeContainer.Nodes;
 using Content.Shared.Administration;
@@ -28,6 +29,7 @@ public sealed partial class RBMKStatusCommand : IConsoleCommand
         var interaction = _entitySystem.GetEntitySystem<RBMKNeutronInteractionSystem>();
         var thermal = _entitySystem.GetEntitySystem<RBMKThermalSystem>();
         var nodeContainer = _entitySystem.GetEntitySystem<NodeContainerSystem>();
+        var atmosphere = _entitySystem.GetEntitySystem<AtmosphereSystem>();
         var reactors = system.GetAllReactors()
             .OrderBy(reactor => reactor.Id)
             .ToArray();
@@ -45,9 +47,23 @@ public sealed partial class RBMKStatusCommand : IConsoleCommand
             fuelRodsByParent[xform.ParentUid] = (fuelUid, fuel);
         }
 
+        var fuelTempSum = 0.0;
+        var fuelTempCount = 0;
+        var fuelTempMax = 0.0;
+        foreach (var fuel in fuelRodsByParent.Values)
+        {
+            fuelTempSum += fuel.Component.Temperature;
+            fuelTempCount++;
+            if (fuel.Component.Temperature > fuelTempMax)
+                fuelTempMax = fuel.Component.Temperature;
+        }
+
+        var fuelTempAvg = fuelTempCount > 0 ? fuelTempSum / fuelTempCount : 0.0;
+
         shell.WriteLine($"[RBMK] Detected reactors: {reactors.Length}");
         shell.WriteLine($"[RBMK] FissionCount(last step)={interaction.FissionCountThisStep:F6} | FissionEnergy(last step)={interaction.FissionEnergyThisStep:F2} J");
-        shell.WriteLine($"[RBMK] TotalThermalEnergy={thermal.TotalThermalEnergy:F2} J | MaxTemperature={thermal.MaximumTemperature:F2} K | AvgTemperature={thermal.AverageTemperature:F2} K");
+        shell.WriteLine($"[RBMK] FuelTemperature(avg/max)={fuelTempAvg:F2}/{fuelTempMax:F2} K");
+        shell.WriteLine($"[RBMK] TotalThermalEnergy(solid+gas)={thermal.TotalThermalEnergy:F2} J | MaxTemperature={thermal.MaximumTemperature:F2} K | AvgTemperature={thermal.AverageTemperature:F2} K");
 
         foreach (var reactor in reactors)
         {
@@ -99,13 +115,16 @@ public sealed partial class RBMKStatusCommand : IConsoleCommand
                 {
                     var mix = inlet.Air;
                     var composition = string.Join(", ", mix.Where(g => g.moles > 0f).Select(g => $"{g.gas}={g.moles:F4}"));
+                    var gasHeatCapacity = atmosphere.GetHeatCapacity(mix, true);
+                    var gasThermalEnergy = gasHeatCapacity > 0f ? atmosphere.GetThermalEnergy(mix, gasHeatCapacity) : 0f;
+                    reactorEnergy += gasThermalEnergy;
                     shell.WriteLine(
-                        $"    SteamMix: T={mix.Temperature:F2} K | P={mix.Pressure:F2} kPa | TotalMoles={mix.TotalMoles:F4} | Volume={mix.Volume:F2} | Composition=[{composition}]");
+                        $"    SteamMix: T={mix.Temperature:F2} K | P={mix.Pressure:F2} kPa | TotalMoles={mix.TotalMoles:F4} | Volume={mix.Volume:F2} | GasThermalEnergy={gasThermalEnergy:F2} J | Composition=[{composition}]");
                 }
             }
 
             shell.WriteLine($"  Vacuum cells={reactor.VacuumCells.Count}");
-            shell.WriteLine($"  ReactorThermalEnergy={reactorEnergy:F2} J | ReactorMaxTemperature={reactorMaxTemp:F2} K | ReactorAvgTemperature={(reactorTempCount > 0 ? reactorTempSum / reactorTempCount : 0.0):F2} K");
+            shell.WriteLine($"  ReactorThermalEnergy(solid+gas)={reactorEnergy:F2} J | ReactorMaxTemperature={reactorMaxTemp:F2} K | ReactorAvgTemperature={(reactorTempCount > 0 ? reactorTempSum / reactorTempCount : 0.0):F2} K");
 
             foreach (var position in reactor.VacuumCells
                         .OrderBy(pos => pos.X)

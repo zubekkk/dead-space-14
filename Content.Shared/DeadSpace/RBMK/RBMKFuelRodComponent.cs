@@ -28,10 +28,10 @@ public sealed partial class RBMKFuelRodComponent : Component
     public double Temperature = 293.15;
 
     [DataField]
-    public double HeatCapacity = 5000.0;
+    public double HeatCapacity = 200000.0;
 
     [DataField]
-    public double ThermalConductivity = 50.0;
+    public double ThermalConductivity = 8000.0;
 
     [DataField]
     public double ThermalNeutronAbsorption = 0.8;

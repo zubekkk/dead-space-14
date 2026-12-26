@@ -14,5 +14,6 @@ public sealed partial class RBMKSteamChannelComponent : Component
     [DataField]
     public GasMixture InitialMixture = new();
 
+    [DataField]
     public bool Initialized;
 }
