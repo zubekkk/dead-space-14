@@ -1,3 +1,5 @@
+﻿using Content.Shared.DeadSpace.RBMK;
+
 namespace Content.Server.DeadSpace.RBMK;
 
 public sealed class RBMKNeutronCellState
@@ -145,3 +147,4 @@ public sealed class RBMKNeutronCellState
         return taken;
     }
 }
+

@@ -1,4 +1,7 @@
-namespace Content.Server.DeadSpace.RBMK;
+using System;
+using Robust.Shared.Maths;
+
+namespace Content.Shared.DeadSpace.RBMK;
 
 public enum RBMKNeutronGroup : byte
 {

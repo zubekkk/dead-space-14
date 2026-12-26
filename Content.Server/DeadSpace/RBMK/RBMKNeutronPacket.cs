@@ -1,3 +1,5 @@
+﻿using Content.Shared.DeadSpace.RBMK;
+
 namespace Content.Server.DeadSpace.RBMK;
 
 public readonly struct RBMKNeutronPacket
@@ -34,3 +36,4 @@ public readonly struct RBMKNeutronPacket
         TravelTime = travelTime;
     }
 }
+
